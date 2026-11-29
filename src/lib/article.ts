@@ -1,4 +1,4 @@
-import { COMMERCE, MARKET, SITE, formatRs } from "./site";
+import { COMMERCE, MARKET, SITE, formatRs, freeDeliveryLine } from "./site";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -136,6 +136,7 @@ const TOKENS: Record<string, string> = {
   "{{phone}}": SITE.phone,
   "{{email}}": SITE.email,
   "{{freeShipping}}": formatRs(COMMERCE.freeShippingThreshold),
+  "{{freeDelivery}}": freeDeliveryLine(),
   "{{gulmiPrice}}": formatRs(MARKET.gulmiPerKg),
 };
 

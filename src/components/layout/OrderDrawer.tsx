@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, CheckCircle, Minus, Plus, ArrowRight, ArrowLeft, AlertCircle, Banknote, QrCode, Download, ImagePlus } from 'lucide-react';
+import { X, CheckCircle, Minus, Plus, ArrowRight, ArrowLeft, AlertCircle, Banknote, QrCode, Download, ImagePlus, MapPin, Truck } from 'lucide-react';
 import Image from "next/image";
 import data from "@/data/content.json";
 import JaggeryLoader from "../ui/JaggeryLoader";
@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { formatPrice, localeFromPath, productName, t } from "@/lib/i18n";
 import type { Locale } from "@/lib/hreflang";
 import { OPEN_ORDER_DRAWER, type OpenOrderDetail } from "@/lib/order-drawer";
-import { codeStatus, normaliseCode, orderRef, priceOrder, type OrderPricing } from "@/lib/order-pricing";
+import { codeStatus, normaliseCode, orderRef, priceOrder, type DeliveryArea, type OrderPricing } from "@/lib/order-pricing";
 import { COMMERCE } from "@/lib/site";
 
 type Product = { name: string; price: string; weight?: string; image?: string };
@@ -83,6 +83,9 @@ export default function OrderDrawer({
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [formData, setFormData] = useState({ name: "", phone: "", email: "", address: "" });
+  // Inside or outside Kathmandu Valley. Free delivery depends on it, and a
+  // free-text address can't be trusted to say which, so the customer picks.
+  const [area, setArea] = useState<DeliveryArea | null>(null);
   const [payMethod, setPayMethod] = useState<PayMethod>("COD");
   const [paymentRef, setPaymentRef] = useState("");
   const [paymentProof, setPaymentProof] = useState<string | null>(null);
@@ -99,11 +102,11 @@ export default function OrderDrawer({
   const lineTotal = unitPrice * quantity;
   // The code is re-checked against the live subtotal, so lowering the quantity
   // under the minimum after applying it drops the discount rather than keeping it.
-  const pricing = priceOrder(lineTotal, appliedCode);
+  const pricing = priceOrder(lineTotal, appliedCode, area);
   const appliedStatus = codeStatus(appliedCode, lineTotal);
 
   const phoneValid = /\d{7,}/.test(formData.phone.replace(/\D/g, ""));
-  const detailsValid = formData.name.trim() !== "" && phoneValid && formData.address.trim() !== "";
+  const detailsValid = formData.name.trim() !== "" && phoneValid && formData.address.trim() !== "" && area !== null;
   const email = formData.email.trim();
   const emailValid = email === "" || EMAIL_RE.test(email);
   // Paying now needs an email (to say it's verified) and something to verify.
@@ -119,6 +122,7 @@ export default function OrderDrawer({
     setError(null);
     setTouched(false);
     setFormData({ name: "", phone: "", email: "", address: "" });
+    setArea(null);
     setPayMethod("COD");
     setPaymentRef("");
     setPaymentProof(null);
@@ -211,6 +215,8 @@ export default function OrderDrawer({
     setError(null);
 
     const amount = isCustom ? 0 : pricing.total;
+    // The shop reads the area off the address, in English whatever the page.
+    const shopAddress = `${formData.address.trim()}\n(${area === "valley" ? "Inside Kathmandu Valley" : "Outside Kathmandu Valley"})`;
     const discountCode = isCustom ? null : pricing.discountCode;
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -222,7 +228,7 @@ export default function OrderDrawer({
         body: JSON.stringify({
           customer: formData.name,
           phone: formData.phone,
-          address: formData.address,
+          address: shopAddress,
           product: selectedProduct || "Custom Order",
           quantity,
           amount,
@@ -263,7 +269,7 @@ export default function OrderDrawer({
     const params = new URLSearchParams();
     params.append("entry.396614209", formData.name);
     params.append("entry.597621673", formData.phone);
-    params.append("entry.1534389057", formData.address);
+    params.append("entry.1534389057", shopAddress);
     params.append("entry.1575432690", String(quantity));
     params.append("entry.1497466413", selectedProduct || "");
     // The form's free-text field: the figures the customer was quoted, so the
@@ -502,11 +508,15 @@ export default function OrderDrawer({
               {/* Live total */}
               {selectedProduct && !isCustom && (
                 <div className="border-t border-black/10 pt-5 flex flex-col gap-2">
-                  <Breakdown pricing={pricing} m={m} rs={rs} />
+                  <Breakdown pricing={pricing} area={area} m={m} rs={rs} />
                   <p className="text-xs text-black/50">
                     {pricing.freeDelivery
                       ? m.drawerFreeNote
-                      : m.drawerToFree.replace("{more}", rs(pricing.toFreeDelivery))}
+                      : area === "outside"
+                        ? m.drawerOutsideNote
+                        : pricing.freeIfValley
+                          ? m.drawerFreeIfValley
+                          : m.drawerToFree.replace("{more}", rs(pricing.toFreeDelivery))}
                   </p>
                 </div>
               )}
@@ -575,6 +585,34 @@ export default function OrderDrawer({
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder={m.drawerEmailPh}
                 />
+              </Field>
+
+              <Field label={m.drawerArea} error={touched && area === null ? m.drawerAreaNeeded : undefined}>
+                <div role="radiogroup" aria-label={m.drawerArea} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <PayOption
+                    selected={area === "valley"}
+                    onSelect={() => setArea("valley")}
+                    icon={<MapPin className="w-5 h-5" strokeWidth={1.5} />}
+                    title={m.drawerAreaValley}
+                    sub={m.drawerAreaValleySub}
+                  />
+                  <PayOption
+                    selected={area === "outside"}
+                    onSelect={() => setArea("outside")}
+                    icon={<Truck className="w-5 h-5" strokeWidth={1.5} />}
+                    title={m.drawerAreaOutside}
+                    sub={m.drawerAreaOutsideSub}
+                  />
+                </div>
+                {!isCustom && area !== null && (
+                  <p className="text-xs text-black/50">
+                    {pricing.freeDelivery
+                      ? m.drawerFreeNote
+                      : area === "outside"
+                        ? m.drawerOutsideNote
+                        : m.drawerToFree.replace("{more}", rs(pricing.toFreeDelivery))}
+                  </p>
+                )}
               </Field>
 
               <Field label={m.drawerAddress}>
@@ -822,10 +860,12 @@ function PayOption({
 
 function Breakdown({
   pricing,
+  area,
   m,
   rs,
 }: {
   pricing: OrderPricing;
+  area: DeliveryArea | null;
   m: ReturnType<typeof t>;
   rs: (n: number) => string;
 }) {
@@ -845,7 +885,13 @@ function Breakdown({
       )}
       <div className="flex justify-between text-black/60">
         <span>{m.drawerDelivery}</span>
-        <span>{pricing.freeDelivery ? m.drawerDeliveryFree : m.drawerDeliveryOnCall}</span>
+        <span>
+          {pricing.freeDelivery
+            ? m.drawerDeliveryFree
+            : pricing.freeIfValley && area === null
+              ? m.drawerDeliveryFreeInValley
+              : m.drawerDeliveryOnCall}
+        </span>
       </div>
       <div className="flex items-center justify-between pt-1">
         <span className="text-[12px] font-semibold tracking-[0.2em] text-black/50 uppercase">{m.drawerTotal}</span>

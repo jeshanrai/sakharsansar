@@ -130,8 +130,13 @@ export const STORY = {
  * different numbers to a reader skimming.
  */
 export const COMMERCE = {
-  /** Order value above which delivery is free, in NPR. */
-  freeShippingThreshold: 1500,
+  /**
+   * Retail subtotal, in NPR, at or above which delivery is free, and only
+   * inside the Kathmandu Valley (see DELIVERY.freeArea). Outside the valley
+   * delivery is always charged. Set by the owner on 29 Nov 2026: Rs. 2,000 is
+   * 5 kg of block. It was Rs. 1,500 pan-Nepal before that.
+   */
+  freeShippingThreshold: 2000,
   discountCode: "SAKHAR10",
   discountPercent: 10,
   /** Order value the discount code needs to clear, in NPR. */
@@ -146,7 +151,24 @@ export const COMMERCE = {
  */
 export const DELIVERY = {
   outsideValleyCarrier: "Nepal Can Move",
+  /** The only area where delivery can be free. */
+  freeArea: "Kathmandu Valley",
+  freeAreaDistricts: ["Kathmandu", "Lalitpur", "Bhaktapur"],
 } as const;
+
+/**
+ * The free-delivery rule, in the owner's wording. Every page that states the
+ * rule uses one of these, so the promo bar, the shipping policy and the FAQs
+ * cannot drift apart again.
+ */
+export function freeDeliveryLine(): string {
+  return `Free delivery inside Kathmandu Valley on orders of ${formatRs(COMMERCE.freeShippingThreshold)} or more.`;
+}
+
+/** The same rule, short enough for a meta description's 160 characters. */
+export function freeDeliveryShort(): string {
+  return `Free Kathmandu Valley delivery from ${formatRs(COMMERCE.freeShippingThreshold)}.`;
+}
 
 /**
  * Other people's prices, where the site quotes one. Each figure carries the

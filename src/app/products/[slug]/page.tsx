@@ -19,7 +19,7 @@ import { ArrowRight, Leaf, ShieldCheck, Truck } from "lucide-react";
 import { alternates, openGraph, twitter } from "@/lib/metadata";
 import { languageAlternates } from "@/lib/hreflang";
 import { nePathFor } from "@/lib/locale-paths";
-import { COMMERCE, DELIVERY, formatRs } from "@/lib/site";
+import { DELIVERY, freeDeliveryLine, freeDeliveryShort } from "@/lib/site";
 import { OG_CONTENT_TYPE } from "@/lib/og";
 import { bestBefore, harvestSeason, shelfLifeMonths } from "@/lib/batch";
 
@@ -100,7 +100,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // The delivery line is appended here rather than written into each record
     // so the threshold is only ever read from COMMERCE. It is the answer to
     // "can I get this outside Kathmandu", which is what a result line is for.
-    description: `${product.metaDescription} Delivered across Nepal, free over ${formatRs(COMMERCE.freeShippingThreshold)}.`,
+    description: `${product.metaDescription} ${freeDeliveryShort()}`,
     alternates: alternates({
       canonical: `/products/${product.slug}`,
       ...(nePathFor(`/products/${product.slug}`)
@@ -177,7 +177,7 @@ export default async function ProductPage({ params }: Props) {
     },
     {
       q: "Do you deliver across Nepal?",
-      a: `Yes. Inside the Kathmandu Valley we deliver ourselves; outside it, orders go with ${DELIVERY.outsideValleyCarrier}. Free over ${formatRs(COMMERCE.freeShippingThreshold)}, packed in compostable kraft paper.`,
+      a: `Yes. Inside the Kathmandu Valley we deliver ourselves; outside it, orders go with ${DELIVERY.outsideValleyCarrier}, and delivery is always charged. ${freeDeliveryLine()} Every order is packed in compostable kraft paper.`,
     },
   ];
 

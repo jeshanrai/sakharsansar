@@ -3,25 +3,36 @@ import { COMMERCE } from "@/lib/site";
 /**
  * What an order costs, worked out once.
  *
- * The promo bar promises a discount code "at checkout" and every product page
- * promises free delivery over the threshold, so the drawer has to honour both
- * with the same figures from COMMERCE that the promises were written from.
+ * The promo bar promises a discount code "at checkout" and free delivery inside
+ * Kathmandu Valley over the threshold, so the drawer has to honour both with
+ * the same figures from COMMERCE that the promises were written from.
  *
- * Thresholds are inclusive: an order of exactly Rs. 1,500 qualifies. "Above
- * Rs. 1,500" read strictly would turn away the customer who did the sum to
- * land on it, and that is the argument at the door nobody wants to have.
+ * Thresholds are inclusive: an order of exactly Rs. 2,000 qualifies. The rule
+ * reads "Rs. 2,000 or more", and the customer who did the sum to land on it
+ * should get what the sum promised.
  *
- * Delivery outside the threshold is not priced here: it depends on where the
- * parcel is going and is confirmed on the call, as the shipping policy says.
+ * Free delivery needs both: the subtotal at or over the threshold AND an
+ * address inside Kathmandu Valley (Kathmandu, Lalitpur, Bhaktapur). Outside
+ * the valley delivery is always charged. Until the customer has said which
+ * side of the valley line they are on, `freeDelivery` is false and
+ * `freeIfValley` says whether choosing the valley would make it free.
+ *
+ * Charged delivery is not priced here: no rate is set, and it is confirmed on
+ * the call, as the shipping policy says.
  */
+export type DeliveryArea = "valley" | "outside";
+
 export type OrderPricing = {
   subtotal: number;
   /** The code as applied, upper-cased, or null when none applies. */
   discountCode: string | null;
   discount: number;
   total: number;
+  /** Free for this order, as placed: subtotal qualifies and area is the valley. */
   freeDelivery: boolean;
-  /** How much more would unlock free delivery; 0 once it is free. */
+  /** The subtotal qualifies; delivery is free if the address is in the valley. */
+  freeIfValley: boolean;
+  /** How much more would unlock free delivery in the valley; 0 once it qualifies. */
   toFreeDelivery: number;
 };
 
@@ -39,21 +50,21 @@ export function codeStatus(code: string, subtotal: number): CodeStatus {
   return "applied";
 }
 
-export function priceOrder(subtotal: number, code = ""): OrderPricing {
+export function priceOrder(subtotal: number, code = "", area: DeliveryArea | null = null): OrderPricing {
   const applied = codeStatus(code, subtotal) === "applied";
   const discount = applied ? Math.round((subtotal * COMMERCE.discountPercent) / 100) : 0;
   const total = subtotal - discount;
-  // Free delivery is judged before the discount. Both thresholds sit at the
-  // same figure, so judging it after would mean typing the code on a
-  // Rs. 1,500 order costs the customer their free delivery.
-  const freeDelivery = subtotal >= COMMERCE.freeShippingThreshold;
+  // Free delivery is judged on the subtotal, before the discount, so typing
+  // the code never costs the customer their free delivery.
+  const freeIfValley = subtotal >= COMMERCE.freeShippingThreshold;
   return {
     subtotal,
     discountCode: applied ? COMMERCE.discountCode : null,
     discount,
     total,
-    freeDelivery,
-    toFreeDelivery: freeDelivery ? 0 : COMMERCE.freeShippingThreshold - subtotal,
+    freeDelivery: freeIfValley && area === "valley",
+    freeIfValley,
+    toFreeDelivery: freeIfValley ? 0 : COMMERCE.freeShippingThreshold - subtotal,
   };
 }
 

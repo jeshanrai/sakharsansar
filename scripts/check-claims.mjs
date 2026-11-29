@@ -80,9 +80,16 @@ const BANNED = [
     pattern: /cooperative of (42|forty-two)/i,
     why: "the superseded wording in full. See STORY in src/lib/site.ts.",
   },
+  // ── Free delivery. Since 29 Nov 2026: free only inside Kathmandu Valley,
+  //    on retail orders of COMMERCE.freeShippingThreshold or more. Outside the
+  //    valley it is always charged. (Rs. 1,500 pan-Nepal before that.)
   {
-    pattern: /Rs\.?\s?2,?000/,
-    why: "the old free-shipping threshold. It is COMMERCE.freeShippingThreshold in src/lib/site.ts, currently Rs. 1,500 — read it from there via formatRs().",
+    pattern: /free[ -](shipping|delivery)[^.\n]{0,60}(Rs\.?|रु\.)\s?[0-9०-९]/i,
+    why: "a free-delivery threshold written out by hand. It is COMMERCE.freeShippingThreshold in src/lib/site.ts: use freeDeliveryLine() or formatRs(), or {{freeShipping}} / {{freeDelivery}} in article copy and {freeShipping} in Nepali copy.",
+  },
+  {
+    pattern: /free[ -](shipping|delivery)[^.\n]{0,20}(pan-Nepal|across Nepal|anywhere in Nepal|nationwide)|नेपालभरि निःशुल्क/i,
+    why: "free delivery is only inside Kathmandu Valley; outside it delivery is always charged. Use freeDeliveryLine().",
   },
   // ── Health and nutrition. Removed 24 Sep 2026 from the product FAQ,
   //    /our-story and the home FAQ; docs/blog-house-style.md forbids them.

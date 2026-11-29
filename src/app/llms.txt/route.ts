@@ -1,6 +1,6 @@
 import content from "@/data/content.json";
 import { BLOG_ENABLED, posts as blog, postPath } from "@/lib/blog";
-import { COMMERCE, SITE, SITE_URL as BASE_URL, STORY, formatRs } from "@/lib/site";
+import { SITE, SITE_URL as BASE_URL, STORY, freeDeliveryLine } from "@/lib/site";
 
 // Prerender at build time and serve as a static, CDN-cacheable asset.
 export const dynamic = "force-static";
@@ -64,7 +64,7 @@ ${guides}
 - Email: ${SITE.email}
 - Phone / WhatsApp: ${SITE.phone}
 - Location: ${SITE.address.street}, ${SITE.address.locality}, ${SITE.address.region}, Nepal (office and dispatch); jaggery made in ${SITE.origin.locality}, ${SITE.origin.region}.
-- Ships: pan-Nepal. Free shipping over ${formatRs(COMMERCE.freeShippingThreshold)}.
+- Ships: pan-Nepal. ${freeDeliveryLine()} Outside the valley, delivery is always charged.
 `;
 
   return new Response(body, {

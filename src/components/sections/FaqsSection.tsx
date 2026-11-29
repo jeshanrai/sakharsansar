@@ -3,6 +3,13 @@ import React, { useState } from 'react';
 import data from "@/data/content.json";
 import { FadeUp, ZoomIn } from "@/components/ui/Animations";
 import { Plus, Minus } from "lucide-react";
+import { freeDeliveryLine } from "@/lib/site";
+
+// The copy never writes the delivery threshold; it is filled from COMMERCE.
+const faqs = data.faqs.map((faq) => ({
+  ...faq,
+  answer: faq.answer.replace("{{freeDelivery}}", freeDeliveryLine()),
+}));
 
 export default function FaqsSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -10,7 +17,7 @@ export default function FaqsSection() {
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    "mainEntity": data.faqs.map(faq => ({
+    "mainEntity": faqs.map(faq => ({
       "@type": "Question",
       "name": faq.question,
       "acceptedAnswer": {
@@ -35,7 +42,7 @@ export default function FaqsSection() {
         </ZoomIn>
 
         <div className="w-full flex flex-col">
-          {data.faqs.map((faq, i) => (
+          {faqs.map((faq, i) => (
             <FadeUp key={i} delay={i * 0.1}>
               <div className="border-b border-black/10 transition-colors group">
                 <button

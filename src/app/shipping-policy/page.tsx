@@ -5,7 +5,7 @@ import { formatPostDate } from "@/lib/blog";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { webPageLd } from "@/lib/seo";
 import { alternates, openGraph, DEFAULT_OG_IMAGE } from "@/lib/metadata";
-import { COMMERCE, DELIVERY, formatRs } from "@/lib/site";
+import { DELIVERY, freeDeliveryLine } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Shipping Policy",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
  * updating the visible line would have left the markup claiming the old date,
  * which is worse than no date at all.
  */
-const LAST_UPDATED = "2026-03-27";
+const LAST_UPDATED = "2026-11-29";
 
 export default function ShippingPolicyPage() {
   const pageJsonLd = webPageLd({
@@ -86,7 +86,7 @@ export default function ShippingPolicyPage() {
 
             <section className="bg-white rounded-2xl p-8 sm:p-10">
               <h2 className="font-poppins text-xl sm:text-2xl font-semibold text-[#2C1500] mb-4">Shipping Charges</h2>
-              <p className="text-base sm:text-lg text-[#2C1500]/70 leading-[1.8]">Shipping charges are calculated at checkout based on your delivery location and order weight. <strong className="text-[#2C1500]">Orders above {formatRs(COMMERCE.freeShippingThreshold)} qualify for free shipping</strong> within Nepal.</p>
+              <p className="text-base sm:text-lg text-[#2C1500]/70 leading-[1.8]"><strong className="text-[#2C1500]">{freeDeliveryLine()}</strong> That means retail orders delivered to Kathmandu, Lalitpur or Bhaktapur. Outside the valley, delivery is always charged. Charges depend on your location and the weight of the order, and we confirm them on the call before your order is sent.</p>
             </section>
 
             <section className="bg-white rounded-2xl p-8 sm:p-10">

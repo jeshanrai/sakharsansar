@@ -9,7 +9,7 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import GradeNote from "@/components/product/GradeNote";
 import data from "@/data/content.json";
 import { WEBSITE_ID, faqLd, itemListLd, productNodeId } from "@/lib/seo";
-import { COMMERCE, DELIVERY, SITE, absoluteUrl, formatRs } from "@/lib/site";
+import { DELIVERY, SITE, absoluteUrl, freeDeliveryLine, freeDeliveryShort } from "@/lib/site";
 import { alternates, openGraph, twitter } from "@/lib/metadata";
 import { languageAlternates } from "@/lib/hreflang";
 import { nePathFor } from "@/lib/locale-paths";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   // Absolute, so the starting price fits where the brand suffix would sit:
   // the brand is already in the URL line above the title.
   title: { absolute: "Buy Jaggery Online in Nepal: Sakhar (सखर) from Rs. 149" },
-  description: `1kg hill sakhar block Rs. 400, 250g powder Rs. 149. Wood-fired in Sankhuwasabha, packed to order, delivered anywhere in Nepal, free over ${formatRs(COMMERCE.freeShippingThreshold)}.`,
+  description: `1kg hill sakhar block Rs. 400, 250g powder Rs. 149. Wood-fired in Sankhuwasabha, delivered across Nepal. ${freeDeliveryShort()}`,
   alternates: alternates({
     canonical: "/shop",
     languages: languageAlternates({ en: "/shop", ne: nePathFor("/shop")! }),
@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: "Do you deliver outside Kathmandu?",
-    a: `Yes. Inside the Kathmandu Valley we deliver ourselves; everywhere else goes with ${DELIVERY.outsideValleyCarrier}. Charges depend on your location and the weight of the order, and delivery is free above the threshold set on our shipping page. Hill and remote deliveries take longer, particularly during monsoon.`,
+    a: `Yes. Inside the Kathmandu Valley we deliver ourselves; everywhere else goes with ${DELIVERY.outsideValleyCarrier}. Charges depend on your location and the weight of the order. ${freeDeliveryLine()} Outside the valley, delivery is always charged. Hill and remote deliveries take longer, particularly during monsoon.`,
   },
   {
     q: "How long does sakhar keep?",

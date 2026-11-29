@@ -8,7 +8,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import content from "@/data/content.json";
 import { AUTHOR } from "@/lib/author";
 import { webPageLd } from "@/lib/seo";
-import { SITE, STORY, formatRs } from "@/lib/site";
+import { COMMERCE, SITE, STORY, formatRs } from "@/lib/site";
 import { alternates, openGraph, twitter, DEFAULT_OG_IMAGE } from "@/lib/metadata";
 
 /**
@@ -155,7 +155,7 @@ export default function PressPage() {
                       ["Growers", `${STORY.households} families across ${STORY.villages} villages`],
                       ["Method", "Open wood fire, iron kadhai, hand-skimmed, poured to set"],
                       ["Products", content.products.map((p) => `${p.name} (${p.weight}, ${p.price})`).join("; ")],
-                      ["Ships", `Pan-Nepal; free above ${formatRs(1500)}`],
+                      ["Ships", `Pan-Nepal; free inside Kathmandu Valley on orders of ${formatRs(COMMERCE.freeShippingThreshold)} or more`],
                       ["Website", SITE.url.replace("https://", "")],
                     ].map(([label, value]) => (
                       <tr key={label} className="border-b border-jaggery/10 align-top">

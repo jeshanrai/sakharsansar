@@ -231,7 +231,7 @@
     },
     {
       "question": "Do you deliver pan-Nepal?",
-      "answer": "Yes. Inside the Kathmandu Valley we deliver ourselves. Everywhere else in Nepal, orders go with Nepal Can Move, where we are a listed merchant. Times vary with distance and season."
+      "answer": "Yes. Inside the Kathmandu Valley we deliver ourselves. Everywhere else in Nepal, orders go with Nepal Can Move, where we are a listed merchant, and delivery is always charged. {{freeDelivery}} Times vary with distance and season."
     }
   ],
   "waysToEnjoy": [

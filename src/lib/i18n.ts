@@ -103,7 +103,7 @@ const en = {
   // ── Promo bar
   promoDiscount: `Flat ${COMMERCE.discountPercent}% off on pure sakhar above ${formatMoney(COMMERCE.discountMinimum, "en")} with code`,
   promoOrganic: "100% organic sakhar · No chemicals · Direct from farmers",
-  promoShipping: `Free shipping pan-Nepal on orders above ${formatMoney(COMMERCE.freeShippingThreshold, "en")}`,
+  promoShipping: `Free delivery inside Kathmandu Valley on orders of ${formatMoney(COMMERCE.freeShippingThreshold, "en")} or more`,
   promoWoodFired: "Wood-fired sakhar from Sankhuwasabha · Packed when you order",
 
   // ── Article chrome
@@ -200,8 +200,17 @@ const en = {
   drawerDelivery: "Delivery",
   drawerDeliveryFree: "Free",
   drawerDeliveryOnCall: "Confirmed on call",
-  drawerToFree: "Add {more} more for free delivery.",
+  drawerDeliveryFreeInValley: "Free inside Kathmandu Valley",
+  drawerToFree: "Add {more} more for free delivery inside Kathmandu Valley.",
   drawerFreeNote: "Delivery is free on this order.",
+  drawerFreeIfValley: "Delivery is free if your address is inside Kathmandu Valley.",
+  drawerOutsideNote: "Delivery outside Kathmandu Valley is charged, and confirmed on the call.",
+  drawerArea: "Delivery area",
+  drawerAreaNeeded: "Choose where we're delivering",
+  drawerAreaValley: "Inside Kathmandu Valley",
+  drawerAreaValleySub: "Kathmandu, Lalitpur, Bhaktapur",
+  drawerAreaOutside: "Outside the valley",
+  drawerAreaOutsideSub: "Rest of Nepal, by Nepal Can Move. Delivery is charged.",
   drawerRef: "Order Ref",
   // ── Checkout: email + payment step (cash on delivery or Fonepay QR)
   drawerStepPayment: "Payment",
@@ -270,7 +279,7 @@ const ne: Messages = {
   //    १०, २५, १०० in prose and keep Latin digits only for citations.
   promoDiscount: `${formatNumber(COMMERCE.discountMinimum, "ne")} रुपैयाँमाथिको शुद्ध सख्खरमा ${formatNumber(COMMERCE.discountPercent, "ne")}% छुट, कोड`,
   promoOrganic: "१००% अर्गानिक सख्खर · कुनै रसायन छैन · सिधै किसानबाट",
-  promoShipping: `${formatMoney(COMMERCE.freeShippingThreshold, "ne")} माथिको अर्डरमा नेपालभरि निःशुल्क ढुवानी`,
+  promoShipping: `काठमाडौं उपत्यकाभित्र ${formatMoney(COMMERCE.freeShippingThreshold, "ne")} वा सोभन्दा बढीको अर्डरमा निःशुल्क डेलिभरी`,
   promoWoodFired: "सङ्खुवासभाको दाउराको आगोमा बनेको सख्खर · अर्डर आएपछि प्याक गरिन्छ",
 
   // ── Article chrome
@@ -364,8 +373,17 @@ const ne: Messages = {
   drawerDelivery: "डेलिभरी",
   drawerDeliveryFree: "निःशुल्क",
   drawerDeliveryOnCall: "फोनमा पक्का गरिन्छ",
-  drawerToFree: "निःशुल्क डेलिभरीका लागि {more} थप्नुहोस्।",
+  drawerDeliveryFreeInValley: "काठमाडौं उपत्यकाभित्र निःशुल्क",
+  drawerToFree: "काठमाडौं उपत्यकाभित्र निःशुल्क डेलिभरीका लागि {more} थप्नुहोस्।",
   drawerFreeNote: "यो अर्डरमा डेलिभरी निःशुल्क छ।",
+  drawerFreeIfValley: "ठेगाना काठमाडौं उपत्यकाभित्र भए डेलिभरी निःशुल्क छ।",
+  drawerOutsideNote: "उपत्यकाबाहिर डेलिभरी शुल्क लाग्छ, र फोनमा पक्का गरिन्छ।",
+  drawerArea: "डेलिभरी क्षेत्र",
+  drawerAreaNeeded: "डेलिभरी कहाँ गर्ने, छान्नुहोस्",
+  drawerAreaValley: "काठमाडौं उपत्यकाभित्र",
+  drawerAreaValleySub: "काठमाडौं, ललितपुर, भक्तपुर",
+  drawerAreaOutside: "उपत्यकाबाहिर",
+  drawerAreaOutsideSub: "नेपालका अन्य ठाउँ, Nepal Can Move मार्फत। डेलिभरी शुल्क लाग्छ।",
   drawerRef: "अर्डर नम्बर",
   drawerStepPayment: "भुक्तानी",
   drawerEmail: "इमेल",
