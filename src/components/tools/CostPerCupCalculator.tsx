@@ -27,7 +27,7 @@ export default function CostPerCupCalculator({
   references: CatalogueReference[];
 }) {
   const ourBlock = references[0];
-  const [pricePerKg, setPricePerKg] = useState(ourBlock?.pricePerKg ?? 400);
+  const [pricePerKg, setPricePerKg] = useState(ourBlock?.pricePerKg ?? 450);
   const [gramsPerCup, setGramsPerCup] = useState(GRAMS_PER_CUP_DEFAULT);
 
   const { cupsPerKg, perCup, cupsToDailyLimit } = costPerCup(pricePerKg, gramsPerCup);
