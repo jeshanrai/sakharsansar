@@ -1,4 +1,4 @@
-import { ShoppingBag, Truck } from "lucide-react";
+import Image from "next/image";
 import type { Locale } from "@/lib/hreflang";
 import { DELIVERY } from "@/lib/site";
 
@@ -6,29 +6,45 @@ import { DELIVERY } from "@/lib/site";
  * Where else the sakhar can be had: on Daraz, and delivered by Nepal Can
  * Move. Confirmed by the owner on 2 Dec 2026 as the only two names.
  *
- * Text badges, not logos, and no links: we hold no official logo files and no
- * Daraz store URL yet. When those arrive, add `href` here rather than guessing
- * a store address. (The older FindUsSection listed retailers nobody has
- * confirmed and is deliberately not rendered.)
+ * Logos are the brands' own files (Daraz: current 2022 mark via Wikimedia
+ * Commons; Nepal Can Move: mark + wordmark from nepalcanmove.com), stored in
+ * /public/partners. No links: there is no Daraz store URL yet. When one
+ * arrives, add `href` here rather than guessing a store address. (The older
+ * FindUsSection listed retailers nobody has confirmed and is deliberately not
+ * rendered.)
  */
+type Brand = "daraz" | "ncm";
+
 const COPY = {
   en: {
     region: "Where to find us",
     eyebrow: "Also available",
     items: [
-      { name: "Daraz", label: "Shop on", icon: ShoppingBag },
-      { name: DELIVERY.outsideValleyCarrier, label: "Delivered by", icon: Truck },
+      { brand: "daraz", name: "Daraz", label: "Shop on", note: "Online marketplace" },
+      { brand: "ncm", name: DELIVERY.outsideValleyCarrier, label: "Delivered by", note: "Outside Kathmandu Valley" },
     ],
   },
   ne: {
     region: "हामीलाई कहाँ भेट्ने",
     eyebrow: "यहाँ पनि पाइन्छ",
     items: [
-      { name: "Daraz", label: "किन्नुहोस्", icon: ShoppingBag },
-      { name: DELIVERY.outsideValleyCarrier, label: "डेलिभरी साझेदार", icon: Truck },
+      { brand: "daraz", name: "Daraz", label: "किन्नुहोस्", note: "अनलाइन बजार" },
+      { brand: "ncm", name: DELIVERY.outsideValleyCarrier, label: "डेलिभरी साझेदार", note: "काठमाडौं उपत्यका बाहिर" },
     ],
   },
-} as const;
+} as const satisfies Record<Locale, { region: string; eyebrow: string; items: readonly { brand: Brand; name: string; label: string; note: string }[] }>;
+
+function BrandLogo({ brand, name }: { brand: Brand; name: string }) {
+  if (brand === "daraz") {
+    return <Image src="/partners/daraz.webp" alt={name} width={480} height={213} className="h-9 w-auto" />;
+  }
+  return (
+    <span className="flex items-center gap-2" role="img" aria-label={name}>
+      <Image src="/partners/ncm-mark.webp" alt="" width={158} height={160} className="h-9 w-auto" />
+      <Image src="/partners/ncm-wordmark.png" alt="" width={249} height={37} className="h-[18px] w-auto" />
+    </span>
+  );
+}
 
 /** Two names are too few to fill a wide screen, so each loop shows them
  *  three times. Only the very first pair is read by screen readers. */
@@ -38,19 +54,20 @@ export default function AvailableOnSlider({ locale = "en" }: { locale?: Locale }
   const copy = locale === "ne" ? COPY.ne : COPY.en;
 
   const renderSet = (setKey: string, duplicate = false) => (
-    <div className="flex items-center shrink-0" aria-hidden={duplicate || undefined}>
+    <div className="flex items-center shrink-0 py-3" aria-hidden={duplicate || undefined}>
       {Array.from({ length: REPEAT }).flatMap((_, r) =>
         copy.items.map((item) => (
           <div
-            key={`${setKey}-${r}-${item.name}`}
+            key={`${setKey}-${r}-${item.brand}`}
             aria-hidden={(!duplicate && r > 0) || undefined}
-            className="flex items-center gap-4 mx-4 sm:mx-6 px-6 sm:px-8 py-4 sm:py-5 rounded-full border border-jaggery/15 bg-white/60"
+            className="flex items-center gap-5 sm:gap-6 mx-3 sm:mx-4 pl-5 pr-6 sm:pl-6 sm:pr-8 py-4 sm:py-5 rounded-2xl bg-white border border-jaggery/10 shadow-[0_1px_2px_rgba(60,30,10,0.04),0_12px_28px_-16px_rgba(60,30,10,0.25)] transition-transform duration-300 hover:-translate-y-0.5"
           >
-            <item.icon className="w-6 h-6 sm:w-7 sm:h-7 text-caramel-deep shrink-0" strokeWidth={1.5} aria-hidden />
-            <span className="flex flex-col leading-tight">
-              <span className="label-caps text-jaggery/60">{item.label}</span>
-              <span className="font-serif text-xl sm:text-2xl text-jaggery whitespace-nowrap">{item.name}</span>
+            <span className="flex flex-col gap-2">
+              <span className="label-caps text-jaggery/55 whitespace-nowrap">{item.label}</span>
+              <BrandLogo brand={item.brand} name={item.name} />
             </span>
+            <span aria-hidden className="self-stretch w-px bg-jaggery/10" />
+            <span className="text-sm text-jaggery/70 whitespace-nowrap">{item.note}</span>
           </div>
         )),
       )}
@@ -62,7 +79,7 @@ export default function AvailableOnSlider({ locale = "en" }: { locale?: Locale }
       aria-label={copy.region}
       className="relative py-14 sm:py-20 bg-cream border-t border-jaggery/10 overflow-hidden"
     >
-      <div className="text-center mb-8 sm:mb-10 px-6">
+      <div className="text-center mb-6 sm:mb-8 px-6">
         <div className="inline-flex items-center gap-3">
           <span className="w-8 h-px bg-caramel-deep/50" />
           <span className="label-caps text-caramel-deep">{copy.eyebrow}</span>
