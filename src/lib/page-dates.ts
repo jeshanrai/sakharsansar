@@ -13,13 +13,13 @@ import wholesale from "@/data/wholesale.json";
  * Posts are not listed: they carry `updated` in blog.json.
  */
 export const PAGE_UPDATED: Record<string, string> = {
-  "/": "2026-11-18",
-  "/shop": "2026-11-18",
+  "/": "2026-12-02",
+  "/shop": "2026-11-30",
   "/sakhar-price": price.updated ?? price.date,
   "/wholesale": wholesale.updated ?? wholesale.date,
-  "/products/organic-jaggery-block": "2026-11-18",
-  "/products/jaggery-powder": "2026-11-18",
-  "/ne/products/organic-jaggery-block": "2026-11-18",
+  "/products/organic-jaggery-block": "2026-11-30",
+  "/products/jaggery-powder": "2026-12-02",
+  "/ne/products/organic-jaggery-block": "2026-11-30",
   "/ne/products/jaggery-powder": "2026-11-18",
 };
 

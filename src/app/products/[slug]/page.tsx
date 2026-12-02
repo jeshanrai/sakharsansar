@@ -47,6 +47,15 @@ export const dynamicParams = false;
 const GRADED = new Set(["organic-jaggery-block", "jaggery-powder"]);
 
 /**
+ * The FAQ heading, where a product needs its search phrase in a real heading.
+ * "jaggery powder" sat at position 8.3 (Search Console, Sep to Nov 2026) and
+ * the page's H1 is the product name, so the phrase goes here, plainly.
+ */
+const FAQ_HEADING: Record<string, string> = {
+  "jaggery-powder": "Questions about jaggery powder",
+};
+
+/**
  * A "How to Use" line may carry one `[label](/path)` link into the journal —
  * the block names chaku as a use and links the recipe, because that is the
  * moment a January buyer needs to know this is the ingredient. Internal paths
@@ -382,7 +391,9 @@ export default async function ProductPage({ params }: Props) {
           <div className="max-w-3xl mx-auto">
             <span className="label-caps text-caramel-deep mb-5 block">Good to know</span>
             <h2 className="font-serif text-h2 text-jaggery tracking-display mb-10 text-balance">
-              Questions, <span className="italic font-light">answered.</span>
+              {FAQ_HEADING[product.slug] ?? (
+                <>Questions, <span className="italic font-light">answered.</span></>
+              )}
             </h2>
             <dl className="space-y-3.5">
               {faqs.map((f) => (
