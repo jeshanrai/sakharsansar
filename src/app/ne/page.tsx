@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Footer from "@/components/layout/Footer";
+import AvailableOnSlider from "@/components/sections/AvailableOnSlider";
 import ArticleBody from "@/components/blog/ArticleBody";
 import JsonLd from "@/components/seo/JsonLd";
 import { NeHero, NeProductGrid, neMetadata } from "@/components/ne/NePage";
@@ -91,6 +92,10 @@ export default function NepaliHome() {
             <NeProductGrid />
           </div>
         </section>
+
+        <div className="mt-14 sm:mt-20">
+          <AvailableOnSlider locale="ne" />
+        </div>
 
         <article className="px-6 sm:px-10 lg:px-16 pt-14 sm:pt-20 pb-16">
           <div className="max-w-[720px] mx-auto">

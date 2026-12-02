@@ -4,6 +4,7 @@ import contentData from "@/data/content.json";
 import HeroSection from "@/components/sections/HeroSection";
 import TrustStrip from "@/components/sections/TrustStrip";
 import JournalSection from "@/components/sections/JournalSection";
+import AvailableOnSlider from "@/components/sections/AvailableOnSlider";
 import JsonLd from "@/components/seo/JsonLd";
 import { ORG_ID, WEBSITE_ID, itemListLd, productNodeId } from "@/lib/seo";
 import { SITE, absoluteUrl } from "@/lib/site";
@@ -93,6 +94,7 @@ export default function Home() {
         <HeroSection />
         <TrustStrip />
         <ProductsSection products={productCards()} />
+        <AvailableOnSlider />
         <JournalSection />
       </main>
       <Footer />
