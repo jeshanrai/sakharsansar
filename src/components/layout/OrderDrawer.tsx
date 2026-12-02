@@ -367,46 +367,56 @@ export default function OrderDrawer({
           ) : step === "order" ? (
             /* ───── Step 1: Order ───── */
             <div className="p-6 sm:p-10 flex flex-col gap-8">
+              {/* Product picker: every product shows its photo, name and price
+                  before anything is chosen, rather than a bare dropdown. */}
               <div className="flex flex-col gap-2">
-                <label className="text-[12px] font-semibold tracking-[0.2em] text-black/50 uppercase">{m.drawerSelect}</label>
-                <select
-                  className="w-full bg-white border border-black/10 px-4 py-3 text-base focus:border-black outline-none font-poppins text-black transition-colors"
-                  value={selectedProduct}
-                  onChange={(e) => setSelectedProduct(e.target.value)}
-                  required
-                >
-                  <option value="" disabled>{m.drawerChoose}</option>
-                  {PRODUCTS.map((p) => (
-                    <option key={p.name} value={p.name}>{productName(p.name, locale)} · {rs(parsePrice(p.price))}</option>
-                  ))}
-                  <option value={CUSTOM}>{m.drawerCustom}</option>
-                </select>
-              </div>
-
-              {/* Selected product card */}
-              {selectedProduct && (
-                <div className="bg-white border border-black/10 p-4 flex gap-4 items-center animate-in fade-in duration-300">
-                  <div className="relative w-20 h-20 shrink-0 bg-[#F4F1ED] overflow-hidden">
-                    {product?.image ? (
-                      <Image src={product.image} alt={selectedProduct} fill className="object-cover" sizes="80px" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-black/30 text-[12px] tracking-[0.15em] uppercase text-center px-2">
-                        {m.drawerCustomShort}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-poppins text-sm font-medium text-black truncate">{isCustom ? m.drawerCustom : productName(selectedProduct, locale)}</p>
-                    {isCustom ? (
-                      <p className="text-xs text-black/50 mt-1">{m.drawerPricingOnCall}</p>
-                    ) : (
-                      <p className="text-xs text-black/50 mt-1">
-                        {rs(unitPrice)} {product?.weight ? `· ${product.weight}` : ""} {m.drawerEach}
-                      </p>
-                    )}
-                  </div>
+                <span id="drawer-product-label" className="text-[12px] font-semibold tracking-[0.2em] text-black/50 uppercase">{m.drawerSelect}</span>
+                <div role="radiogroup" aria-labelledby="drawer-product-label" className="flex flex-col gap-2">
+                  {[...PRODUCTS.map((p) => ({ value: p.name, image: p.image as string | undefined, price: parsePrice(p.price), weight: p.weight })),
+                    { value: CUSTOM, image: undefined, price: 0, weight: undefined }].map((opt) => {
+                    const selected = selectedProduct === opt.value;
+                    const custom = opt.value === CUSTOM;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setSelectedProduct(opt.value)}
+                        className={`w-full text-left bg-white border p-3 flex gap-4 items-center transition-colors ${
+                          selected ? "border-black ring-1 ring-black" : "border-black/10 hover:border-black/40"
+                        }`}
+                      >
+                        <span className="relative w-16 h-16 shrink-0 bg-[#F4F1ED] overflow-hidden">
+                          {opt.image ? (
+                            <Image src={opt.image} alt="" fill className="object-cover" sizes="64px" />
+                          ) : (
+                            <span className="w-full h-full flex items-center justify-center text-black/30 text-[12px] tracking-[0.15em] uppercase text-center px-1">
+                              {m.drawerCustomShort}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-poppins text-sm font-medium text-black">
+                            {custom ? m.drawerCustom : productName(opt.value, locale)}
+                          </span>
+                          <span className="block text-xs text-black/50 mt-1">
+                            {custom ? m.drawerPricingOnCall : `${rs(opt.price)}${opt.weight ? ` · ${opt.weight}` : ""} ${m.drawerEach}`}
+                          </span>
+                        </span>
+                        <span
+                          aria-hidden
+                          className={`w-5 h-5 shrink-0 rounded-full border flex items-center justify-center ${
+                            selected ? "bg-black border-black" : "border-black/25"
+                          }`}
+                        >
+                          {selected && <span className="w-2 h-2 rounded-full bg-white" />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
 
               {/* Quantity stepper */}
               <div className="flex flex-col gap-2">
