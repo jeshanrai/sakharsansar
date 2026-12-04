@@ -135,6 +135,9 @@ export function websiteLd(): Json {
     "@id": WEBSITE_ID,
     url: SITE.url,
     name: SITE.name,
+    // Google reads the site name from the WebSite node; the spaced spelling
+    // is how people type it. The Organization keeps the longer list.
+    alternateName: SITE.alternateNames[0],
     description: SITE.description,
     publisher: { "@id": ORG_ID },
     // Both, not just the default. The site publishes natively-written Nepali

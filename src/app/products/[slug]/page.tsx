@@ -347,6 +347,12 @@ export default async function ProductPage({ params }: Props) {
                 {product.description}
               </p>
 
+              {/* The other spellings people search the product by, said once
+                  in visible text (not in the title, which stays as written). */}
+              {"alsoCalled" in product && product.alsoCalled && (
+                <p className="-mt-5 mb-9 text-[15px] text-jaggery/70 max-w-md">{product.alsoCalled}</p>
+              )}
+
               <div className={`flex items-baseline gap-4 ${GRADED.has(product.slug) ? "mb-3" : "mb-9"}`}>
                 <span className="font-serif text-h3 text-jaggery nums-price">
                   {product.price}

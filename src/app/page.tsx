@@ -5,9 +5,10 @@ import HeroSection from "@/components/sections/HeroSection";
 import TrustStrip from "@/components/sections/TrustStrip";
 import JournalSection from "@/components/sections/JournalSection";
 import GuidesSection from "@/components/sections/GuidesSection";
+import SakharQuestionsSection, { SAKHAR_QUESTIONS, plainAnswer } from "@/components/sections/SakharQuestionsSection";
 import AvailableOnSlider from "@/components/sections/AvailableOnSlider";
 import JsonLd from "@/components/seo/JsonLd";
-import { ORG_ID, WEBSITE_ID, itemListLd, productNodeId } from "@/lib/seo";
+import { ORG_ID, WEBSITE_ID, faqLd, itemListLd, productNodeId } from "@/lib/seo";
 import { SITE, absoluteUrl } from "@/lib/site";
 import { alternates, openGraph, twitter } from "@/lib/metadata";
 import { languageAlternates } from "@/lib/hreflang";
@@ -94,6 +95,7 @@ export default function Home() {
     <>
       <JsonLd data={homeJsonLd} />
       <JsonLd data={catalogueJsonLd} />
+      <JsonLd data={faqLd(SAKHAR_QUESTIONS.map(({ q, a }) => ({ q, a: plainAnswer(a) })))} />
 
       <main className="overflow-x-hidden">
         <HeroSection />
@@ -101,6 +103,7 @@ export default function Home() {
         <ProductsSection products={productCards()} />
         <AvailableOnSlider />
         <JournalSection />
+        <SakharQuestionsSection />
         <GuidesSection />
       </main>
       <Footer />
