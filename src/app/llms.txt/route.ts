@@ -35,7 +35,7 @@ export async function GET() {
 
   const body = `# SakharSansar
 
-> ${content.brand.tagline}. SakharSansar makes 100% organic, chemical-free Himalayan jaggery (sakhar/gur), wood-fired in Sankhuwasabha, Koshi Province, Nepal. ${STORY.summary} Sold direct, with no middleman.
+> ${content.brand.tagline}. SakharSansar makes Himalayan jaggery (sakhar/gur), wood-fired with no chemicals added, in Sankhuwasabha, Koshi Province, Nepal. ${STORY.summary} Sold direct, with no middleman.
 
 ## Key facts
 - Product: pure, unrefined jaggery (sakhar) with no bleach, no sulphur, no anti-caking agents, no artificial colour.

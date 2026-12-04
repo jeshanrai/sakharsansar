@@ -154,7 +154,7 @@ export default async function Image({
               letterSpacing: 1,
             }}
           >
-            {SITE.name} · 100% Organic · Sankhuwasabha
+            {SITE.name} · Wood-Fired · Sankhuwasabha
           </div>
         </div>
       </div>

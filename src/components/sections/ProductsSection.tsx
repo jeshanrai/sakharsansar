@@ -66,7 +66,7 @@ export default function ProductsSection({
             </h2>
           </div>
           <p className="text-jaggery/70 text-[15px] leading-relaxed max-w-sm sm:text-right">
-            100% organic sakhar in three pure forms, one chemical-free harvest. Direct from Sankhuwasabha farmers.
+            Wood-fired sakhar in three pure forms, no chemicals added. Direct from Sankhuwasabha farmers.
           </p>
         </div>
 

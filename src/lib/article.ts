@@ -1,6 +1,7 @@
 import { COMMERCE, MARKET, SITE, formatRs, freeDeliveryLine } from "./site";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import content from "@/data/content.json";
 
 /**
  * The journal's article format.
@@ -132,7 +133,30 @@ const BULLET_ITEM = /^-\s+/;
  * Tokens rather than a component, because the article body is markdown in a
  * JSON file and has to stay writable by whoever writes the copy.
  */
+/** A product's shelf price, straight from content.json, which the checkout
+ *  charges from. The block went 400 -> 450 -> 500 in five days of Nov-Dec 2026
+ *  and every price written into a post had to be found by hand each time. */
+function product(slug: string) {
+  const p = content.products.find((x) => x.slug === slug);
+  if (!p) throw new Error(`article: no product "${slug}" in content.json`);
+  return p;
+}
+const rupees = (price: string) => Number(price.replace(/[^0-9.]/g, ""));
+const grams = (weight: string) => {
+  const m = weight.match(/([\d.]+)\s*(kg|g)/i);
+  if (!m) throw new Error(`article: cannot read weight "${weight}"`);
+  return Number(m[1]) * (m[2].toLowerCase() === "kg" ? 1000 : 1);
+};
+const BLOCK = product("organic-jaggery-block");
+const POWDER = product("jaggery-powder");
+
 const TOKENS: Record<string, string> = {
+  /** "Rs. 500": the 1 kg block. */
+  "{{blockPrice}}": formatRs(rupees(BLOCK.price)),
+  /** "Rs. 149": the powder pouch. */
+  "{{powderPrice}}": formatRs(rupees(POWDER.price)),
+  /** "Rs. 596": the powder, worked out per kilo. */
+  "{{powderPerKg}}": formatRs(Math.round((rupees(POWDER.price) * 1000) / grams(POWDER.weight))),
   "{{phone}}": SITE.phone,
   "{{email}}": SITE.email,
   "{{freeShipping}}": formatRs(COMMERCE.freeShippingThreshold),

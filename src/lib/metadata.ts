@@ -62,7 +62,7 @@ export const DEFAULT_OG_IMAGE = {
   // shipped a card with no declared type. Some scrapers skip an image they
   // cannot type without fetching it first.
   type: "image/png",
-  alt: "SakharSansar: 100% organic, wood-fired Himalayan jaggery from Sankhuwasabha, Nepal",
+  alt: "SakharSansar: wood-fired Himalayan jaggery, no chemicals added, from Sankhuwasabha, Nepal",
 } as const;
 
 /**

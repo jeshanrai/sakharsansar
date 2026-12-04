@@ -130,6 +130,18 @@ export default function SakharPricePage() {
                 {formatPostDate(price.updated ?? price.date)}
               </time>
             </p>
+            {/* When the prices themselves last moved, separate from copy
+                edits. Set priceUpdated in sakhar-price.json with the price. */}
+            <p className="mt-1 label-caps text-jaggery/60">
+              Price updated:{" "}
+              <time dateTime={price.priceUpdated}>
+                {new Date(price.priceUpdated).toLocaleDateString("en-GB", {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "Asia/Kathmandu",
+                })}
+              </time>
+            </p>
 
             {/* The answer, before the argument for it. Somebody who searched
                 for a price should not have to read two thousand words to find

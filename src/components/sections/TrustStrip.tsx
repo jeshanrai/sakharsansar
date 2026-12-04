@@ -8,7 +8,7 @@ type Badge = {
 };
 
 const BADGES: Badge[] = [
-  { icon: Leaf, big: "100%", small: "Organic Sakhar" },
+  { icon: Leaf, big: "100%", small: "Sugarcane Juice" },
   { icon: ShieldCheck, big: "NO", small: "Chemicals" },
   { icon: Flame, big: "WOOD", small: "Fired" },
   { icon: HandHeart, big: "DIRECT", small: "from Farmers" },
@@ -49,9 +49,9 @@ export default function TrustStrip() {
             <span className="w-8 h-px bg-honey/60" />
           </div>
           {/* Same adjacent-span problem as the hero H1: without the {" "}
-              this heading parsed as "100% organicPure sakhar". */}
+              this heading parsed as "...addedPure sakhar". */}
           <h2 className="font-marker uppercase text-cream text-balance leading-[0.95]">
-            <span className="block text-[clamp(2rem,4.5vw,3.5rem)]">100% organic.</span>{" "}
+            <span className="block text-[clamp(2rem,4.5vw,3.5rem)]">Wood-fired, no chemicals added.</span>{" "}
             <span className="block text-[clamp(2.5rem,5.5vw,4.5rem)] text-honey mt-1 sm:mt-2">Pure sakhar.</span>
           </h2>
           {/* The page's only plain prose above the fold. It carries the exact

@@ -21,6 +21,10 @@ const ProductsSection = dynamic(
 );
 const Footer = dynamic(() => import("@/components/layout/Footer"));
 
+// The meta description quotes the block price from content.json, so a price
+// change cannot leave the search result line behind (it did, twice).
+const BLOCK = contentData.products.find((p) => p.slug === "organic-jaggery-block")!;
+
 export const metadata: Metadata = {
   // "Sankhuwasabha sakhar" is the name this product is actually known and
   // asked for by, and it appeared in no title on the site — every page led
@@ -33,7 +37,7 @@ export const metadata: Metadata = {
   // name still leads; the English one follows it.
   title: "Sankhuwasabha Sakhar (सखर) | Jaggery in Nepal | SakharSansar",
   description:
-    "Buy Sankhuwasabha Sakhar (सखर) direct from our farmers in Nepal. 100% organic, wood-fired, chemical-free jaggery in Nepal. Rs. 500 per kg, shipped pan-Nepal.",
+    `Buy Sankhuwasabha Sakhar (सखर) direct from our farmers in Nepal. Wood-fired jaggery in Nepal, no chemicals added. ${BLOCK.price} per kg, shipped pan-Nepal.`,
   alternates: alternates({
     canonical: "/",
     languages: languageAlternates({ en: "/", ne: nePathFor("/")! }),
@@ -41,13 +45,13 @@ export const metadata: Metadata = {
   openGraph: openGraph({
     title: "Sankhuwasabha Sakhar (सखर): Buy Organic Jaggery in Nepal",
     description:
-      "Pure, premium Sankhuwasabha Sakhar. Wood-fired by Himalayan farmers. 100% organic, no chemicals, direct from the farm.",
+      "Pure, premium Sankhuwasabha Sakhar. Wood-fired by Himalayan farmers, no chemicals added, direct from the farm.",
     url: "/",
   }, { hasTranslation: true }),
   twitter: twitter({
-    title: "Sankhuwasabha Sakhar (सखर): 100% Organic Jaggery",
+    title: "Sankhuwasabha Sakhar (सखर): Wood-Fired Jaggery",
     description:
-      "Pure Sankhuwasabha Sakhar. 100% organic, chemical-free, direct from farmers.",
+      "Pure Sankhuwasabha Sakhar. Wood-fired, no chemicals added, direct from farmers.",
   }),
 };
 

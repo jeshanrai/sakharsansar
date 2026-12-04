@@ -27,7 +27,7 @@ export const SITE = {
   alternateNames: ["Sakhar Sansar", "सखर संसार", "Sakhar"],
   tagline: "Sankhuwasabha Sakhar (सखर) — Pure and Chemical-Free",
   description:
-    "Sankhuwasabha Sakhar (सखर): 100% organic Himalayan jaggery, wood-fired and chemical-free, direct from our farmers. Pure gur shipped pan-Nepal.",
+    "Sankhuwasabha Sakhar (सखर): Himalayan jaggery, wood-fired with no chemicals added, direct from our farmers. Pure gur shipped pan-Nepal.",
   email: "sakharsansar@gmail.com",
   phone: "+977-9860149199",
   /** Digits-only, for wa.me and tel: links. */

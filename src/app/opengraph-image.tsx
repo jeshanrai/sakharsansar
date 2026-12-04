@@ -12,7 +12,7 @@ import { SITE } from "@/lib/site";
  * ratio, with the brand's own type and palette.
  */
 export const alt =
-  "SakharSansar: 100% organic, wood-fired Himalayan jaggery from Sankhuwasabha, Nepal";
+  "SakharSansar: wood-fired Himalayan jaggery, no chemicals added, from Sankhuwasabha, Nepal";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -78,7 +78,7 @@ export default async function Image() {
               marginBottom: 26,
             }}
           >
-            100% Organic Sakhar
+            Wood-Fired Sakhar
           </div>
 
           <div

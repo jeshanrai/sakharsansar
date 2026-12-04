@@ -30,14 +30,14 @@ export const metadata: Metadata = {
   openGraph: openGraph({
     title: "Buy Jaggery Online in Nepal: Sankhuwasabha Sakhar (सखर)",
     description:
-      "100% organic Sankhuwasabha Sakhar: blocks, powder and dry fruits, direct from farmers, shipped pan-Nepal.",
+      "Wood-fired Sankhuwasabha Sakhar, no chemicals added: blocks, powder and dry fruits, direct from farmers, shipped pan-Nepal.",
     url: "/shop",
     type: "website",
   }, { hasTranslation: true }),
   twitter: twitter({
     title: "Buy Jaggery Online in Nepal: Sakhar (सखर)",
     description:
-      "100% organic Sankhuwasabha Sakhar. Wood-fired, chemical-free, premium quality.",
+      "Sankhuwasabha Sakhar. Wood-fired, no chemicals added, premium quality.",
   }),
 };
 

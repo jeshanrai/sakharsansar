@@ -97,11 +97,11 @@ export const metadata: Metadata = {
   // against this, so the canonical host is declared in exactly one place.
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "SakharSansar | 100% Organic Sakhar from Sankhuwasabha",
+    default: "SakharSansar | Wood-Fired Sakhar from Sankhuwasabha",
     template: "%s | SakharSansar",
   },
   description:
-    "100% organic Sakhar (Himalayan jaggery). Wood-fired, chemical-free, direct from Sankhuwasabha farmers.",
+    "Sakhar (Himalayan jaggery), wood-fired with no chemicals added, direct from Sankhuwasabha farmers.",
   applicationName: SITE.name,
   authors: [{ name: SITE.name, url: SITE_URL }],
   creator: SITE.name,
@@ -129,12 +129,12 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     locale: SITE.ogLocale,
     url: SITE_URL,
-    title: "SakharSansar | 100% Organic Sakhar from Sankhuwasabha",
+    title: "SakharSansar | Wood-Fired Sakhar from Sankhuwasabha",
     description: SITE.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "SakharSansar | 100% Organic Sakhar from Sankhuwasabha",
+    title: "SakharSansar | Wood-Fired Sakhar from Sankhuwasabha",
     description: SITE.description,
   },
   robots: {

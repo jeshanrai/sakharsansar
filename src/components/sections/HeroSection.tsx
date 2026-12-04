@@ -37,7 +37,7 @@ type Slide = {
 const SLIDES: Slide[] = [
   {
     id: "block",
-    eyebrow: "100% Organic · No Chemicals",
+    eyebrow: "Wood-Fired · No Chemicals Added",
     eyebrowTone: "honey",
     headlineTop: "Sankhuwasabha",
     headlineAccent: "Sakhar.",

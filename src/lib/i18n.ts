@@ -102,7 +102,7 @@ const en = {
 
   // ── Promo bar
   promoDiscount: `Flat ${COMMERCE.discountPercent}% off on pure sakhar above ${formatMoney(COMMERCE.discountMinimum, "en")} with code`,
-  promoOrganic: "100% organic sakhar · No chemicals · Direct from farmers",
+  promoOrganic: "Wood-fired sakhar · No chemicals added · Direct from farmers",
   promoShipping: `Free delivery inside Kathmandu Valley on orders of ${formatMoney(COMMERCE.freeShippingThreshold, "en")} or more`,
   promoWoodFired: "Wood-fired sakhar from Sankhuwasabha · Packed when you order",
 
@@ -278,7 +278,7 @@ const ne: Messages = {
   // ── Promo bar. Devanagari numerals, matching the articles: they write
   //    १०, २५, १०० in prose and keep Latin digits only for citations.
   promoDiscount: `${formatNumber(COMMERCE.discountMinimum, "ne")} रुपैयाँमाथिको शुद्ध सख्खरमा ${formatNumber(COMMERCE.discountPercent, "ne")}% छुट, कोड`,
-  promoOrganic: "१००% अर्गानिक सख्खर · कुनै रसायन छैन · सिधै किसानबाट",
+  promoOrganic: "दाउराको आगोमा पकाइएको सख्खर · कुनै रसायन नमिसाइएको · सिधै किसानबाट",
   promoShipping: `काठमाडौं उपत्यकाभित्र ${formatMoney(COMMERCE.freeShippingThreshold, "ne")} वा सोभन्दा बढीको अर्डरमा निःशुल्क डेलिभरी`,
   promoWoodFired: "सङ्खुवासभाको दाउराको आगोमा बनेको सख्खर · अर्डर आएपछि प्याक गरिन्छ",
 
