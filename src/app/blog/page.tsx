@@ -238,9 +238,21 @@ export default function BlogList() {
               aria-label="Journal pagination"
               className="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-16 pb-16 sm:pb-20 flex items-center justify-between gap-4"
             >
-              <span className="label-caps text-jaggery/60">
-                Page 1 of {totalPages}
-              </span>
+              {/* Every archive page by number, so none is more than one
+                  link from /blog however long the journal grows. */}
+              <ol className="flex items-center gap-1.5 label-caps text-jaggery/60">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
+                  p === 1 ? (
+                    <li key={p} aria-current="page" className="px-2.5 py-1.5 text-jaggery">{p}</li>
+                  ) : (
+                    <li key={p}>
+                      <Link href={p === 1 ? "/blog" : `/blog/page/${p}`} aria-label={`Journal page ${p}`} className="px-2.5 py-1.5 rounded-full hover:bg-jaggery/5 hover:text-grove transition-colors">
+                        {p}
+                      </Link>
+                    </li>
+                  ),
+                )}
+              </ol>
               <Link
                 href="/blog/page/2"
                 className="inline-flex items-center gap-2 rounded-full bg-jaggery text-cream label-caps px-7 py-3.5 hover:bg-grove transition-colors"

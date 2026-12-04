@@ -170,9 +170,19 @@ export default async function BlogPage({ params }: Props) {
               <ArrowLeft className="w-4 h-4" strokeWidth={2} />
               {n === 2 ? "Latest articles" : `Page ${n - 1}`}
             </Link>
-            <span className="label-caps text-jaggery/60">
-              Page {n} of {total}
-            </span>
+            <ol className="flex items-center gap-1.5 label-caps text-jaggery/60">
+                {Array.from({ length: total }, (_, i) => i + 1).map((p) =>
+                  p === n ? (
+                    <li key={p} aria-current="page" className="px-2.5 py-1.5 text-jaggery">{p}</li>
+                  ) : (
+                    <li key={p}>
+                      <Link href={p === 1 ? "/blog" : `/blog/page/${p}`} aria-label={`Journal page ${p}`} className="px-2.5 py-1.5 rounded-full hover:bg-jaggery/5 hover:text-grove transition-colors">
+                        {p}
+                      </Link>
+                    </li>
+                  ),
+                )}
+              </ol>
             {next ? (
               <Link
                 href={next}
