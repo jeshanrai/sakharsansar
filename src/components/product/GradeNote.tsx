@@ -6,7 +6,7 @@ import { MARKET } from "@/lib/site";
 /**
  * The line that sits under a sakhar price.
  *
- * Rs. 450 reads as expensive to anyone who does not know that Kathmandu
+ * Rs. 500 reads as expensive to anyone who does not know that Kathmandu
  * shops sell sakhar in three grades, and the answer to that hesitation is
  * on /sakhar-price. This puts the market's own price ladder next to ours
  * and one tap from the argument for it, rather than leaving the buyer to

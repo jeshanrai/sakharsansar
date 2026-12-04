@@ -134,7 +134,8 @@ export const COMMERCE = {
    * Retail subtotal, in NPR, at or above which delivery is free, and only
    * inside the Kathmandu Valley (see DELIVERY.freeArea). Outside the valley
    * delivery is always charged. Set by the owner on 29 Nov 2026 (then 5 kg of
-   * block at Rs. 400; the block went to Rs. 450 on 30 Nov). It was Rs. 1,500
+   * block at Rs. 400; the block went to Rs. 450 on 30 Nov
+   * and Rs. 500 on 4 Dec, so 4 kg now qualifies). It was Rs. 1,500
    * pan-Nepal before that.
    */
   freeShippingThreshold: 2000,

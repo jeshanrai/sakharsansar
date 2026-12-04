@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   // name still leads; the English one follows it.
   title: "Sankhuwasabha Sakhar (सखर) | Jaggery in Nepal | SakharSansar",
   description:
-    "Buy Sankhuwasabha Sakhar (सखर) direct from our farmers in Nepal. 100% organic, wood-fired, chemical-free jaggery in Nepal. Rs. 450 per kg, shipped pan-Nepal.",
+    "Buy Sankhuwasabha Sakhar (सखर) direct from our farmers in Nepal. 100% organic, wood-fired, chemical-free jaggery in Nepal. Rs. 500 per kg, shipped pan-Nepal.",
   alternates: alternates({
     canonical: "/",
     languages: languageAlternates({ en: "/", ne: nePathFor("/")! }),
