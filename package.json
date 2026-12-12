@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:backend": "cd backend && npm run dev",
+    "desktop:install": "cd desktop && npm install && npm run install-app",
     "build": "next build && npm run check:meta && npm run check:schema && npm run check:claims && npm run check:categories && npm run check:batch && npm run check:festivals && npm run check:robots && npm run seo:audit && npm run check:links",
     "start": "next start",
     "lint": "eslint",

@@ -1,0 +1,68 @@
+{
+  "name": "sakharsansar-dashboard",
+  "productName": "SakharSansar Dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The SakharSansar admin dashboard as a desktop app that talks to the database directly.",
+  "author": "SakharSansar",
+  "main": "dist/main.js",
+  "desktopName": "sakharsansar-dashboard.desktop",
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
+    "prepare-assets": "node scripts/prepare.mjs",
+    "build:renderer": "vite build",
+    "build:main": "node scripts/build-main.mjs",
+    "build": "npm run prepare-assets && npm run build:renderer && npm run build:main",
+    "start": "npm run build && electron . --no-sandbox",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && electron-builder --linux dir",
+    "install-app": "npm run package && node scripts/install-linux.mjs"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/gochi-hand": "^5.3.1",
+    "@fontsource/tiro-devanagari-hindi": "^5.3.1",
+    "@tailwindcss/vite": "^4.2.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "prisma": "6.19.3",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.2"
+  },
+  "build": {
+    "appId": "np.com.sakharsansar.dashboard",
+    "productName": "SakharSansar Dashboard",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "asar": false,
+    "npmRebuild": false,
+    "files": [
+      "dist/**",
+      "package.json",
+      {
+        "from": "node_modules/.prisma/client",
+        "to": "node_modules/.prisma/client"
+      }
+    ],
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "Office",
+      "executableName": "sakharsansar-dashboard"
+    }
+  }
+}

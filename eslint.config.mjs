@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The desktop app's build output and its own dependencies.
+    "desktop/dist/**",
+    "desktop/release/**",
+    "desktop/node_modules/**",
+    "desktop/prisma/**",
   ]),
 ]);
 

@@ -1,0 +1,15 @@
+/* The website's stylesheet, unchanged, so the dashboard looks the same here
+   as on /portfolio. Tailwind scans the dashboard's source in the main repo. */
+@import "../../src/app/globals.css";
+@source "../../src/app/portfolio";
+@source "./";
+
+/* next/font sets these on <html> on the website; here the same families come
+   from the bundled @fontsource files, so the app needs no internet for fonts. */
+:root {
+  --font-inter: "Inter Variable";
+  --font-fraunces: "Fraunces Variable";
+  --font-tiro: "Tiro Devanagari Hindi";
+  --font-fredoka: "Fredoka Variable";
+  --font-gochi: "Gochi Hand";
+}
