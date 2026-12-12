@@ -20,8 +20,9 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 export default function UsersPage() {
-  const { selected } = useSeason();
+  const { selected, isOwner } = useSeason();
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -43,7 +44,7 @@ export default function UsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [selected]);
+  }, [selected, reload]);
 
   if (loading) {
     return (
@@ -126,7 +127,7 @@ export default function UsersPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium text-[#1A1410] truncate">{user.name}</p>
-                            <p className="text-[11px] text-[#1A1410]/50">Admin · Tap to view activity</p>
+                            <p className="text-[11px] text-[#1A1410]/50">{user.isOwner ? "Owner" : user.removed ? "Removed from team" : "Staff"} · Tap to view activity</p>
                           </div>
                           <span className="h-8 w-8 rounded-lg text-[#1A1410]/30 group-hover:text-[#B8763E] group-hover:bg-[#B8763E]/10 flex items-center justify-center shrink-0 transition-colors">
                             <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -183,6 +184,11 @@ export default function UsersPage() {
         user={selectedUser}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        canManage={isOwner}
+        onTeamChanged={() => {
+          setDrawerOpen(false);
+          setReload((n) => n + 1);
+        }}
       />
     </div>
   );

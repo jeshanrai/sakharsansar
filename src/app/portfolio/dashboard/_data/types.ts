@@ -76,6 +76,10 @@ export interface UserRow {
   id: string;
   name: string;
   email: string;
+  /** The owner (OWNER_EMAILS on the backend). */
+  isOwner?: boolean;
+  /** Removed from the team: no login; listed only in years with activity. */
+  removed?: boolean;
   totalSales: number;
   totalSalesCount: number;
   totalExpenses: number;

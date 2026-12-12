@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import prisma from "../lib/prisma";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { isOwnerEmail } from "../lib/owner";
+import { isRemoved } from "../lib/team";
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret";
@@ -26,6 +27,11 @@ router.post("/login", async (req: Request, res: Response): Promise<void> => {
   const valid = await bcrypt.compare(password, admin.password);
   if (!valid) {
     res.status(401).json({ error: "Invalid credentials" });
+    return;
+  }
+
+  if (await isRemoved(admin.id)) {
+    res.status(403).json({ error: "This account has been removed from the team." });
     return;
   }
 

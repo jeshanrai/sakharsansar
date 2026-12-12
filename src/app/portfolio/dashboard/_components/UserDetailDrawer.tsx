@@ -39,10 +39,35 @@ interface Props {
   user: UserRow | null;
   open: boolean;
   onClose: () => void;
+  /** The owner sees "Remove from team" / "Restore access". */
+  canManage?: boolean;
+  onTeamChanged?: () => void;
 }
 
-export default function UserDetailDrawer({ user, open, onClose }: Props) {
+export default function UserDetailDrawer({ user, open, onClose, canManage = false, onTeamChanged }: Props) {
   const { selected } = useSeason();
+  const [teamBusy, setTeamBusy] = useState(false);
+  const [teamError, setTeamError] = useState("");
+
+  // Remove keeps every record they made; they just lose access (lib/team.ts).
+  const changeTeam = async (action: "remove" | "restore") => {
+    if (!user) return;
+    const ask =
+      action === "remove"
+        ? `Remove ${user.name} from the team? They will no longer be able to log in. Their past sales and expenses stay as they are.`
+        : `Restore ${user.name}'s access to the dashboard?`;
+    if (!window.confirm(ask)) return;
+    setTeamBusy(true);
+    setTeamError("");
+    const res = await apiFetch(`/team/${encodeURIComponent(user.id)}/${action}`, { method: "POST" });
+    setTeamBusy(false);
+    if (res.ok) {
+      onTeamChanged?.();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setTeamError(data.error || "Could not update the team. Try again.");
+    }
+  };
   const [tab, setTab] = useState<Tab>("sales");
   const [sales, setSales] = useState<Sale[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -50,7 +75,10 @@ export default function UserDetailDrawer({ user, open, onClose }: Props) {
 
   // Reset to sales tab whenever a new user is opened
   useEffect(() => {
-    if (open) setTab("sales");
+    if (open) {
+      setTab("sales");
+      setTeamError("");
+    }
   }, [open, user?.id]);
 
   // Body scroll lock
@@ -144,6 +172,27 @@ export default function UserDetailDrawer({ user, open, onClose }: Props) {
                   <X className="w-4 h-4" />
                 </button>
               </div>
+
+              {canManage && !user.isOwner && (
+                <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5">
+                  <p className="text-[12px] text-[#1A1410]/60">
+                    {user.removed ? "Removed from the team. Cannot log in." : "Staff · can use the dashboard"}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={teamBusy}
+                    onClick={() => changeTeam(user.removed ? "restore" : "remove")}
+                    className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-50 ${
+                      user.removed
+                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                    }`}
+                  >
+                    {teamBusy ? "Saving…" : user.removed ? "Restore access" : "Remove from team"}
+                  </button>
+                </div>
+              )}
+              {teamError && <p className="mb-3 text-[12px] text-rose-700">{teamError}</p>}
 
               {/* Quick stats */}
               <div className="grid grid-cols-2 gap-2.5">

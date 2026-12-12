@@ -2,6 +2,8 @@ import { Router, Request, Response } from "express";
 import prisma from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
 import { seasonFromQuery, rangeOf, within, type Season } from "../lib/seasons";
+import { readRemoved } from "../lib/team";
+import { isOwnerEmail } from "../lib/owner";
 
 const router = Router();
 
@@ -159,9 +161,11 @@ router.get("/users-stats", async (req: Request, res: Response): Promise<void> =>
   const activeExpenseFilter = { deletedAt: null, date: yr };
 
   // Get all admins with their sales and expenses
-  const admins = await prisma.admin.findMany({
-    select: { id: true, name: true, email: true },
-  });
+  const [admins, removed] = await Promise.all([
+    prisma.admin.findMany({ select: { id: true, name: true, email: true } }),
+    readRemoved(),
+  ]);
+  const removedIds = new Set(removed.map((r) => r.adminId));
 
   const userStats = await Promise.all(
     admins.map(async (admin) => {
@@ -182,6 +186,8 @@ router.get("/users-stats", async (req: Request, res: Response): Promise<void> =>
         id: admin.id,
         name: admin.name,
         email: admin.email,
+        isOwner: isOwnerEmail(admin.email),
+        removed: removedIds.has(admin.id),
         totalSales: salesData._sum.amount || 0,
         totalSalesCount: salesData._count,
         totalExpenses: expensesData._sum.amount || 0,
@@ -190,7 +196,9 @@ router.get("/users-stats", async (req: Request, res: Response): Promise<void> =>
     })
   );
 
-  res.json(userStats);
+  // A removed member is listed only in years where they recorded something,
+  // so their history stays visible and later years leave them out.
+  res.json(userStats.filter((u) => !u.removed || u.totalSalesCount + u.totalExpensesCount > 0));
 });
 
 // GET /api/dashboard/sales-chart

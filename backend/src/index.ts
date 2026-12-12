@@ -10,6 +10,7 @@ import enquiryRoutes from "./routes/enquiries";
 import b2bRoutes from "./routes/b2b";
 import settingsRoutes from "./routes/settings";
 import seasonRoutes from "./routes/seasons";
+import teamRoutes from "./routes/team";
 import { seedDatabase } from "./lib/seed";
 
 const app = express();
@@ -70,6 +71,7 @@ app.use("/api/enquiries", enquiryRoutes);
 app.use("/api/b2b", b2bRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/seasons", seasonRoutes);
+app.use("/api/team", teamRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
