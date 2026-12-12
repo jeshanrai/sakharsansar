@@ -5,6 +5,7 @@ import { requireAuth, AuthRequest } from "../middleware/auth";
 import { PaymentMethod } from "@prisma/client";
 import { seasonFromQuery, rangeOf } from "../lib/seasons";
 import { isOwner, closedYearRefusal } from "../lib/owner";
+import { recordDate } from "../lib/dates";
 
 const router = Router();
 
@@ -57,7 +58,10 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
     return;
   }
 
-  const refusal = await closedYearRefusal(req.adminId, [date || new Date()]);
+  // "Today" is stored as the moment of entry, not midnight UTC, so a sale
+  // made after a year closes lands in the new year (see lib/dates.ts).
+  const when = recordDate(date);
+  const refusal = await closedYearRefusal(req.adminId, [when]);
   if (refusal) {
     res.status(403).json({ error: refusal });
     return;
@@ -72,7 +76,7 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
       amount: Number(amount),
       paymentMethod: paymentMethod as PaymentMethod,
       description: description || null,
-      date: date ? new Date(date) : new Date(),
+      date: when,
       createdBy: req.adminId,
     },
   });
@@ -106,8 +110,10 @@ router.patch("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
     res.status(404).json({ error: "Sale not found" });
     return;
   }
+  // Same day as before keeps the original timestamp; see lib/dates.ts.
+  const when = date !== undefined ? recordDate(date, existing.date) : existing.date;
   // Staff may edit sales, but not into or out of a closed year.
-  const refusal = await closedYearRefusal(req.adminId, [existing.date, date]);
+  const refusal = await closedYearRefusal(req.adminId, [existing.date, when]);
   if (refusal) {
     res.status(403).json({ error: refusal });
     return;
@@ -121,7 +127,7 @@ router.patch("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
   if (amount !== undefined) data.amount = Number(amount);
   if (paymentMethod !== undefined) data.paymentMethod = paymentMethod;
   if (description !== undefined) data.description = description;
-  if (date !== undefined) data.date = new Date(date);
+  if (date !== undefined) data.date = when;
 
   const sale = await prisma.sale.update({
     where: { id },

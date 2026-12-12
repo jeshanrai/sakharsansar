@@ -18,6 +18,10 @@ import {
 import { PAYMENT_TONES, type Sale, type PaymentMethod } from "../_data/types";
 import { useSeason, errorText } from "../_data/season";
 
+/** A day as YYYY-MM-DD in Nepal time. toISOString() gives the UTC day, which
+ *  is yesterday until 05:45; the backend reads the day in Nepal time too. */
+const ktmDay = (d: Date = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
+
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
 const PM_ICONS: Record<PaymentMethod, React.ComponentType<{ className?: string }>> = {
@@ -49,7 +53,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
     amount: "",
     paymentMethod: "CASH" as PaymentMethod,
     description: "",
-    date: new Date().toISOString().split("T")[0],
+    date: ktmDay(),
   });
 
   const fetchSales = useCallback(async (p: number, pm: "ALL" | PaymentMethod) => {
@@ -81,7 +85,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
         amount: String(sale.amount),
         paymentMethod: sale.paymentMethod,
         description: sale.description || "",
-        date: new Date(sale.date).toISOString().split("T")[0],
+        date: ktmDay(new Date(sale.date)),
       });
     } else {
       setEditing(null);
@@ -93,7 +97,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
         amount: "",
         paymentMethod: "CASH",
         description: "",
-        date: new Date().toISOString().split("T")[0],
+        date: ktmDay(),
       });
     }
     setFormOpen(true);

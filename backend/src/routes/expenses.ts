@@ -4,6 +4,7 @@ import { sendExpenseNotification } from "../lib/mailer";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { seasonFromQuery, rangeOf } from "../lib/seasons";
 import { closedYearRefusal } from "../lib/owner";
+import { recordDate } from "../lib/dates";
 
 const router = Router();
 
@@ -52,7 +53,9 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
     return;
   }
 
-  const refusal = await closedYearRefusal(req.adminId, [date || new Date()]);
+  // "Today" is stored as the moment of entry, not midnight UTC (lib/dates.ts).
+  const when = recordDate(date);
+  const refusal = await closedYearRefusal(req.adminId, [when]);
   if (refusal) {
     res.status(403).json({ error: refusal });
     return;
@@ -64,7 +67,7 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
       amount: Number(amount),
       category,
       description: description || null,
-      date: date ? new Date(date) : new Date(),
+      date: when,
       createdBy: req.adminId,
     },
   });

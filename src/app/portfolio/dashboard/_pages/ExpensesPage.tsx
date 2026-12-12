@@ -19,6 +19,10 @@ import {
 import { EXPENSE_CATEGORIES, CATEGORY_COLORS, type Expense } from "../_data/types";
 import { useSeason, errorText } from "../_data/season";
 
+/** A day as YYYY-MM-DD in Nepal time. toISOString() gives the UTC day, which
+ *  is yesterday until 05:45; the backend reads the day in Nepal time too. */
+const ktmDay = (d: Date = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
+
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
 export default function ExpensesPage({ onToast }: { onToast: (msg: string) => void }) {
@@ -39,7 +43,7 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
     amount: "",
     category: EXPENSE_CATEGORIES[0],
     description: "",
-    date: new Date().toISOString().split("T")[0],
+    date: ktmDay(),
   });
 
   const fetchExpenses = useCallback(async (p: number, cat: string) => {
@@ -76,7 +80,7 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
         amount: "",
         category: EXPENSE_CATEGORIES[0],
         description: "",
-        date: new Date().toISOString().split("T")[0],
+        date: ktmDay(),
       });
       setPage(1);
       fetchExpenses(1, category);
