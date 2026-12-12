@@ -7,7 +7,8 @@
 // with its own profile. The window only ever loads the app's own pages from
 // 127.0.0.1; anything outside opens in the normal browser.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,9 +26,18 @@ const target = join(share, id);
 rmSync(target, { recursive: true, force: true });
 cpSync(source, target, { recursive: true });
 
-const iconDir = join(share, "icons/hicolor/512x512/apps");
-mkdirSync(iconDir, { recursive: true });
-copyFileSync(join(desktop, "build/icon.png"), join(iconDir, `${id}.png`));
+// Every size the dock and app grid ask for, and the launcher points at the
+// 512 px file by path: looking an icon up by name missed on GNOME when it
+// was installed mid-session, and the dock showed a generic gear instead.
+const sharp = createRequire(join(desktop, "../package.json"))("sharp");
+let iconFile = "";
+for (const size of [512, 256, 128, 64, 48, 32]) {
+  const dir = join(share, `icons/hicolor/${size}x${size}/apps`);
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${id}.png`);
+  await sharp(join(desktop, "build/icon.png")).resize(size, size).png().toFile(file);
+  if (size === 512) iconFile = file;
+}
 
 const apps = join(share, "applications");
 mkdirSync(apps, { recursive: true });
@@ -39,7 +49,7 @@ writeFileSync(
     "Name=SakharSansar Dashboard",
     "Comment=Sales, orders and expenses, straight from the database",
     `Exec="${join(target, id)}" --no-sandbox %U`,
-    `Icon=${id}`,
+    `Icon=${iconFile}`,
     "Terminal=false",
     "Categories=Office;Finance;",
     `StartupWMClass=${id}`,
