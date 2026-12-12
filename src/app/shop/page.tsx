@@ -9,7 +9,8 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import GradeNote from "@/components/product/GradeNote";
 import data from "@/data/content.json";
 import { WEBSITE_ID, faqLd, itemListLd, productNodeId } from "@/lib/seo";
-import { DELIVERY, SITE, absoluteUrl, freeDeliveryLine, freeDeliveryShort } from "@/lib/site";
+import { DELIVERY, SITE, absoluteUrl, formatRs, freeDeliveryLine, freeDeliveryShort } from "@/lib/site";
+import { BLOCK_PRICE, BLOCK_SAVING, POWDER_PER_KG, POWDER_PRICE, cupCost } from "@/lib/price-facts";
 import { alternates, openGraph, twitter } from "@/lib/metadata";
 import { languageAlternates } from "@/lib/hreflang";
 import { nePathFor } from "@/lib/locale-paths";
@@ -21,8 +22,8 @@ export const metadata: Metadata = {
   // this page takes the buying form of the query, so the two do not compete.
   // Absolute, so the starting price fits where the brand suffix would sit:
   // the brand is already in the URL line above the title.
-  title: { absolute: "Buy Jaggery Online in Nepal: Sakhar (सखर) from Rs. 149" },
-  description: `1kg hill sakhar block Rs. 500, 250g powder Rs. 149. Wood-fired in Sankhuwasabha, delivered across Nepal. ${freeDeliveryShort()}`,
+  title: { absolute: `Buy Jaggery Online in Nepal: Sakhar (सखर) from ${formatRs(POWDER_PRICE)}` },
+  description: `1kg hill sakhar block ${formatRs(BLOCK_PRICE)}, 250g powder ${formatRs(POWDER_PRICE)}. Wood-fired in Sankhuwasabha, delivered across Nepal. ${freeDeliveryShort()}`,
   alternates: alternates({
     canonical: "/shop",
     languages: languageAlternates({ en: "/shop", ne: nePathFor("/shop")! }),
@@ -56,11 +57,11 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: "What is the price of sakhar in Nepal?",
-    a: "Ours is Rs. 500 for a 1kg block and Rs. 149 for a 250g pouch of powder, which works out at about Rs. 596 per kilo. Hill sakhar generally costs more than Terai gur because terraces yield less, batches are small and nothing is clarified chemically to shorten the boil. Per cup of chiya it comes to roughly two to three rupees.",
+    a: `Ours is ${formatRs(BLOCK_PRICE)} for a 1kg block and ${formatRs(POWDER_PRICE)} for a 250g pouch of powder, which works out at about ${formatRs(POWDER_PER_KG)} per kilo. Hill sakhar generally costs more than Terai gur because terraces yield less, batches are small and nothing is clarified chemically to shorten the boil. Per cup of chiya it comes to about ${cupCost(4)} to ${cupCost(7)}.`,
   },
   {
     q: "Which is better, the block or the powder?",
-    a: "They are the same sakhar; the powder is the block crushed and sieved. Buy the block if you cook with it or get through a kilo — it is a third cheaper by weight and you can grate it yourself. Buy the powder if you mostly sweeten chiya, since it measures like sugar and dissolves cold without leaving grit in the cup.",
+    a: `They are the same sakhar; the powder is the block crushed and sieved. Buy the block if you cook with it or get through a kilo — it is about ${BLOCK_SAVING} cheaper by weight and you can grate it yourself. Buy the powder if you mostly sweeten chiya, since it measures like sugar and dissolves cold without leaving grit in the cup.`,
   },
   {
     q: "Do you deliver outside Kathmandu?",

@@ -14,12 +14,12 @@ import wholesale from "@/data/wholesale.json";
  */
 export const PAGE_UPDATED: Record<string, string> = {
   "/": "2026-12-04",
-  "/shop": "2026-12-04",
+  "/shop": "2026-12-12",
   "/sakhar-price": price.updated ?? price.date,
   "/wholesale": wholesale.updated ?? wholesale.date,
-  "/products/organic-jaggery-block": "2026-12-04",
+  "/products/organic-jaggery-block": "2026-12-12",
   "/products/jaggery-powder": "2026-12-02",
-  "/ne/products/organic-jaggery-block": "2026-12-04",
+  "/ne/products/organic-jaggery-block": "2026-12-12",
   "/ne/products/jaggery-powder": "2026-11-18",
 };
 

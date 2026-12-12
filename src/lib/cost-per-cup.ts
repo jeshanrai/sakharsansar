@@ -6,9 +6,9 @@ import { parsePrice } from "./seo";
  *
  * /sakhar-price already works this out and publishes the table:
  * a level teaspoon of grated sakhar is 4 to 5 grams, our chiya method suggests
- * 1 to 1.5 teaspoons a cup, so a kilo at Rs. 500 sweetens roughly 140 to 250
- * cups. The calculator does the same division with your numbers instead of
- * ours, which is the only thing it adds.
+ * 1 to 1.5 teaspoons a cup, so a kilo sweetens roughly 140 to 250 cups. The
+ * calculator does the same division with your numbers instead of ours, which
+ * is the only thing it adds.
  *
  * Everything here is either division or a figure the site already publishes.
  * No constant is invented: the prices come from the catalogue, the gram

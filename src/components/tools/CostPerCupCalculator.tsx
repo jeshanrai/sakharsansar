@@ -18,8 +18,8 @@ import { formatRs } from "@/lib/site";
  *
  * Rupees are shown to two decimals because the answer is between one and three
  * of them, and rounding to whole rupees would make every strength look the
- * same. The article publishes "about Rs. 1.60" and "Rs. 2.00" for the same
- * reason.
+ * same. The price article publishes "about Rs. 1.80" and "Rs. 2.25" for the
+ * same reason.
  */
 export default function CostPerCupCalculator({
   references,

@@ -193,7 +193,7 @@ goes live.
 ## The products, and only these three
 
 ```
-Sakhar Block, 1kg ........ Rs. 400/kg  /products/organic-jaggery-block
+Sakhar Block, 1kg ........ Rs. 450/kg  /products/organic-jaggery-block
 Sakhar Powder, 250g ...... Rs. 149     /products/jaggery-powder
 Mixed Dry Fruits, 100g ... Rs. 299     /products/mixed-dry-fruits
 ```
