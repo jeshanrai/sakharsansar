@@ -8,6 +8,7 @@ import { Card, SectionHeading, Button, EmptyState } from "../_components/primiti
 import UserDetailDrawer from "../_components/UserDetailDrawer";
 import type { UserRow } from "../_data/types";
 import { useSeason } from "../_data/season";
+import { useTabVisit } from "../_data/tab";
 
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
@@ -20,6 +21,7 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 export default function UsersPage() {
+  const visit = useTabVisit();
   const { selected, isOwner } = useSeason();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [reload, setReload] = useState(0);
@@ -44,7 +46,7 @@ export default function UsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [selected, reload]);
+  }, [selected, reload, visit]);
 
   if (loading) {
     return (

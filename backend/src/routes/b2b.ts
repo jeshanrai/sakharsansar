@@ -40,37 +40,22 @@ type ShopTotals = { totalSales: number; salesCount: number; owed: number; lastSa
  * Lifetime totals per shop: what they bought, what they still owe, when they
  * last bought. All years: a debt doesn't end with the business year.
  */
-async function shopTotals(ids?: string[]): Promise<Map<string, ShopTotals>> {
-  const shopFilter: Prisma.SaleWhereInput = ids ? { b2bClientId: { in: ids } } : { b2bClientId: { not: null } };
-  const [grouped, credit] = await Promise.all([
-    prisma.sale.groupBy({
-      by: ["b2bClientId"],
-      where: { ...shopFilter, deletedAt: null },
-      _sum: { amount: true },
-      _count: { _all: true },
-      _max: { date: true },
-    }),
-    prisma.sale.findMany({
-      where: { ...shopFilter, deletedAt: null, paymentMethod: "CREDIT" },
-      select: { id: true, amount: true, paymentMethod: true, b2bClientId: true },
-    }),
-  ]);
-  const collected = await collectedBySale(credit.map((s) => s.id));
-  const out = new Map<string, ShopTotals>();
-  for (const g of grouped) {
-    if (!g.b2bClientId) continue;
-    out.set(g.b2bClientId, {
-      totalSales: g._sum.amount || 0,
-      salesCount: g._count._all,
-      owed: 0,
-      lastSaleAt: g._max.date,
-    });
-  }
-  for (const s of credit) {
-    const t = s.b2bClientId ? out.get(s.b2bClientId) : undefined;
-    if (t) t.owed += owedOn(s, collected.get(s.id) || 0);
-  }
-  return out;
+async function shopTotals(): Promise<Map<string, ShopTotals>> {
+  // One query: what each shop bought, when it last did, and what its credit
+  // sales still owe (amount less collections, never below zero, to the paisa).
+  const rows = await prisma.$queryRaw<({ id: string } & ShopTotals)[]>`
+    SELECT s."b2bClientId" AS "id",
+           sum(s."amount")::float8 AS "totalSales",
+           count(*)::int AS "salesCount",
+           max(s."date") AS "lastSaleAt",
+           coalesce(sum(CASE WHEN s."paymentMethod" = 'CREDIT'
+                             THEN greatest(0, round((s."amount" - coalesce(c."got", 0))::numeric * 100) / 100) END), 0)::float8 AS "owed"
+    FROM "Sale" s
+    LEFT JOIN (SELECT "saleId", sum("amount") AS "got" FROM "CreditCollection"
+               WHERE "deletedAt" IS NULL GROUP BY "saleId") c ON c."saleId" = s."id"
+    WHERE s."deletedAt" IS NULL AND s."b2bClientId" IS NOT NULL
+    GROUP BY s."b2bClientId"`;
+  return new Map(rows.map(({ id, ...t }) => [id, t]));
 }
 
 const EMPTY: ShopTotals = { totalSales: 0, salesCount: 0, owed: 0, lastSaleAt: null };
@@ -99,9 +84,12 @@ router.get("/", async (req: AuthRequest, res: Response): Promise<void> => {
 
   // The directory is small (tens to a few hundred shops), so the filters
   // that depend on sales are applied here rather than in SQL.
-  const [all, totals] = await Promise.all([
-    prisma.b2BClient.findMany({ where, orderBy: { createdAt: "desc" } }),
+  // One stage: the filtered shops, every shop's totals, and the whole
+  // directory for the summary cards.
+  const [all, totals, directory] = await Promise.all([
+    prisma.b2BClient.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
     shopTotals(),
+    prisma.b2BClient.findMany({ where: { deletedAt: null }, select: { id: true, type: true, mapUrl: true } }),
   ]);
   const quietBefore = Date.now() - QUIET_DAYS * 86_400_000;
   const isQuiet = (t: ShopTotals) => t.salesCount > 0 && !!t.lastSaleAt && t.lastSaleAt.getTime() < quietBefore;
@@ -115,7 +103,6 @@ router.get("/", async (req: AuthRequest, res: Response): Promise<void> => {
     rows.sort((a, b) => (a.lastSaleAt?.getTime() ?? Infinity) - (b.lastSaleAt?.getTime() ?? Infinity));
   }
 
-  const directory = await prisma.b2BClient.findMany({ where: { deletedAt: null }, select: { id: true, type: true, mapUrl: true } });
   const dirTotals = directory.map((c) => totals.get(c.id) ?? EMPTY);
 
   res.json({
@@ -150,16 +137,19 @@ router.get("/options", async (_req: AuthRequest, res: Response): Promise<void> =
 // it, oldest first, with the running balance. All years.
 router.get("/:id/ledger", async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const client = await prisma.b2BClient.findFirst({ where: { id, deletedAt: null } });
+  // Both at once; the sales are simply unused if the shop is gone.
+  const [client, sales] = await Promise.all([
+    prisma.b2BClient.findFirst({ where: { id, deletedAt: null } }),
+    prisma.sale.findMany({
+      where: { b2bClientId: id, deletedAt: null },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+      include: { collections: { where: { deletedAt: null }, orderBy: { date: "asc" } } },
+    }),
+  ]);
   if (!client) {
     res.status(404).json({ error: "Shop not found" });
     return;
   }
-  const sales = await prisma.sale.findMany({
-    where: { b2bClientId: id, deletedAt: null },
-    orderBy: { date: "asc" },
-    include: { collections: { where: { deletedAt: null }, orderBy: { date: "asc" } } },
-  });
 
   type Entry = {
     kind: "sale" | "payment";

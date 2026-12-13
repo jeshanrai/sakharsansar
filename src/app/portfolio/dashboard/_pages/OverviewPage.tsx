@@ -36,6 +36,7 @@ import { STATUS_TONES, PAYMENT_TONES, type DashboardStats, type PaymentMethod } 
 import { useSeason } from "../_data/season";
 import { usePulse } from "../_data/pulse";
 import { channelLabel, channelColor } from "../_data/channels";
+import { useTabVisit } from "../_data/tab";
 
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
@@ -54,6 +55,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function OverviewPage({ adminName }: { adminName: string }) {
+  const visit = useTabVisit();
   const { selected } = useSeason();
   const { tick } = usePulse();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -73,11 +75,11 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
   // Refetches when a new order arrives (tick).
   useEffect(() => {
     fetchStats();
-  }, [fetchStats, tick]);
+  }, [fetchStats, tick, visit]);
 
   useEffect(() => {
     fetchGrowth(growthRange);
-  }, [growthRange, fetchGrowth]);
+  }, [growthRange, fetchGrowth, visit]);
 
   if (!stats) {
     return (

@@ -9,6 +9,7 @@ import { whatsappDigits } from "../_components/InvoiceSheet";
 import { channelLabel } from "../_data/channels";
 import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
 import type { Customer } from "../_data/types";
+import { useTabVisit } from "../_data/tab";
 
 type View = "all" | "repeat" | "lapsed";
 type Sort = "recent" | "spent" | "purchases";
@@ -19,6 +20,7 @@ type Stats = { customers: number; repeat: number; repeatShare: number; repeatSpe
  * All years. See backend/src/routes/customers.ts for how people are matched.
  */
 export default function CustomersPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   const [rows, setRows] = useState<Customer[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [search, setSearch] = useState("");
@@ -44,7 +46,7 @@ export default function CustomersPage({ onToast }: { onToast: (msg: string) => v
   useEffect(() => {
     const t = setTimeout(() => void load(page, search, view, sort), 250);
     return () => clearTimeout(t);
-  }, [page, search, view, sort, load]);
+  }, [page, search, view, sort, load, visit]);
 
   const exportCsv = async () => {
     try {
@@ -139,7 +141,7 @@ export default function CustomersPage({ onToast }: { onToast: (msg: string) => v
       </Card>
 
       <Card className="overflow-hidden">
-        {loading ? (
+        {loading && rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>
         ) : rows.length === 0 ? (
           <EmptyState icon={Users} title="No customers found" message="Try another search or filter." />

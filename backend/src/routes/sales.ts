@@ -3,8 +3,10 @@ import { randomUUID } from "node:crypto";
 import prisma from "../lib/prisma";
 import { sendSaleNotification } from "../lib/mailer";
 import { requireAuth, AuthRequest } from "../middleware/auth";
-import { PaymentMethod, Prisma } from "@prisma/client";
+import { PaymentMethod, Prisma, type Sale } from "@prisma/client";
 import { seasonFromQuery, rangeOf } from "../lib/seasons";
+import { adminNames, byName } from "../lib/team";
+import { inRange } from "../lib/sql";
 import { isOwner, closedYearRefusal } from "../lib/owner";
 import { recordDate } from "../lib/dates";
 import { audit, diff, rs } from "../lib/audit";
@@ -48,58 +50,73 @@ router.get("/", async (req: AuthRequest, res: Response): Promise<void> => {
     return;
   }
 
-  const where: Prisma.SaleWhereInput = { deletedAt: null };
-  if (season) where.date = rangeOf(season);
-  if (paymentMethod && paymentMethod !== "All" && Object.values(PaymentMethod).includes(paymentMethod as PaymentMethod)) {
-    where.paymentMethod = paymentMethod as PaymentMethod;
+  // One query for the page, joined to its shop and to what has been
+  // collected, and one for the count, side by side: a single round trip.
+  // "Still owed" is the same query with a balance condition, since Prisma
+  // can't filter on collections.
+  const onlyOwed = owed === "1";
+  const conds: Prisma.Sql[] = [Prisma.sql`s."deletedAt" IS NULL`, inRange('s."date"', season ? rangeOf(season) : undefined)];
+  if (onlyOwed) {
+    conds.push(Prisma.sql`s."paymentMethod" = 'CREDIT'`);
+    conds.push(Prisma.sql`round((s."amount" - coalesce(c."got", 0))::numeric * 100) > 0`);
+  } else if (typeof paymentMethod === "string" && (Object.values(PaymentMethod) as string[]).includes(paymentMethod)) {
+    conds.push(Prisma.sql`s."paymentMethod" = ${paymentMethod}::"PaymentMethod"`);
   }
-  if (createdBy && typeof createdBy === "string") where.createdBy = createdBy;
-  if (typeof channel === "string" && isChannel(channel)) where.channel = channel;
-  if (typeof b2bClientId === "string" && b2bClientId) where.b2bClientId = b2bClientId;
+  if (createdBy && typeof createdBy === "string") conds.push(Prisma.sql`s."createdBy" = ${createdBy}`);
+  if (typeof channel === "string" && isChannel(channel)) conds.push(Prisma.sql`s."channel" = ${channel}`);
+  if (typeof b2bClientId === "string" && b2bClientId) conds.push(Prisma.sql`s."b2bClientId" = ${b2bClientId}`);
+  const from = Prisma.sql`
+    FROM "Sale" s
+    LEFT JOIN (SELECT "saleId", sum("amount") AS "got" FROM "CreditCollection"
+               WHERE "deletedAt" IS NULL GROUP BY "saleId") c ON c."saleId" = s."id"
+    LEFT JOIN "B2BClient" b ON b."id" = s."b2bClientId"
+    WHERE ${Prisma.join(conds, " AND ")}`;
 
-  const include = {
-    createdByAdmin: { select: { name: true } },
-    updatedByAdmin: { select: { name: true } },
-    b2bClient: { select: { id: true, shopName: true, address: true, phone: true } },
-  } as const;
+  const [rows, [agg], names] = await Promise.all([
+    prisma.$queryRaw<ListRow[]>`
+      SELECT s.*, coalesce(c."got", 0)::float8 AS "got",
+             b."id" AS "shopId", b."shopName" AS "shopName", b."address" AS "shopAddress", b."phone" AS "shopPhone"
+      ${from}
+      ORDER BY s."date" DESC, s."id" DESC
+      LIMIT ${take} OFFSET ${skip}`,
+    prisma.$queryRaw<[{ total: number; totalOwed: number }]>`
+      SELECT count(*)::int AS "total",
+             coalesce(sum(CASE WHEN s."paymentMethod" = 'CREDIT'
+                               THEN greatest(0, round((s."amount" - coalesce(c."got", 0))::numeric * 100) / 100) END), 0)::float8 AS "totalOwed"
+      ${from}`,
+    adminNames(),
+  ]);
 
-  // "Still owed" depends on collections, which the database can't filter on
-  // directly: take every credit sale in range, keep the ones with a balance,
-  // and page through those.
-  if (owed === "1") {
-    const credit = await prisma.sale.findMany({
-      where: { ...where, paymentMethod: "CREDIT" },
-      orderBy: { date: "desc" },
-      include,
-    });
-    const collected = await collectedBySale(credit.map((s) => s.id));
-    const open = credit
-      .map((s) => ({ ...s, collected: collected.get(s.id) || 0, owed: owedOn(s, collected.get(s.id) || 0) }))
-      .filter((s) => s.owed > 0);
-    const totalOwed = open.reduce((sum, s) => sum + s.owed, 0);
+  const sales = rows.map((r) => listed(r, names));
+  if (onlyOwed) {
     res.json({
-      sales: open.slice(skip, skip + take),
-      total: open.length,
-      totalOwed,
+      sales,
+      total: agg.total,
+      totalOwed: agg.totalOwed,
       page: pageNo,
-      totalPages: Math.max(1, Math.ceil(open.length / take)),
+      totalPages: Math.max(1, Math.ceil(agg.total / take)),
     });
     return;
   }
-
-  const [sales, total] = await Promise.all([
-    prisma.sale.findMany({ where, orderBy: { date: "desc" }, skip, take, include }),
-    prisma.sale.count({ where }),
-  ]);
-  const collected = await collectedBySale(sales.filter((s) => s.paymentMethod === "CREDIT").map((s) => s.id));
-
-  res.json({
-    sales: sales.map((s) => ({ ...s, collected: collected.get(s.id) || 0, owed: owedOn(s, collected.get(s.id) || 0) })),
-    total,
-    page: pageNo,
-    totalPages: Math.ceil(total / take),
-  });
+  res.json({ sales, total: agg.total, page: pageNo, totalPages: Math.ceil(agg.total / take) });
 });
+
+/** A row of the list query: the sale, what has been collected on it, and its shop. */
+type ListRow = Sale & { got: number; shopId: string | null; shopName: string | null; shopAddress: string | null; shopPhone: string | null };
+
+/** A sale as the list sends it: staff names, its shop, and what has been collected and is still owed. */
+function listed(r: ListRow, names: Map<string, string>) {
+  const { got, shopId, shopName, shopAddress, shopPhone, ...sale } = r;
+  const collected = sale.paymentMethod === "CREDIT" ? got : 0;
+  return {
+    ...sale,
+    createdByAdmin: byName(names, sale.createdBy),
+    updatedByAdmin: byName(names, sale.updatedBy),
+    b2bClient: shopId ? { id: shopId, shopName, address: shopAddress, phone: shopPhone } : null,
+    collected,
+    owed: owedOn(sale, collected),
+  };
+}
 
 // POST /api/sales
 router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {

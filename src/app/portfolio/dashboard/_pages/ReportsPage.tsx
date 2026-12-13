@@ -8,16 +8,23 @@ import { useSeason } from "../_data/season";
 import { channelLabel, channelColor } from "../_data/channels";
 import { CATEGORY_COLORS } from "../_data/types";
 import { fetchRows, toCsv, downloadText, csvDate } from "../_data/csv";
+import { apiFetch } from "@/lib/api";
+import { useTabVisit } from "../_data/tab";
 
-type SaleRow = {
-  date: string; customer: string; phone: string | null; shop: string | null; product: string; quantity: number; amount: number;
-  paymentMethod: "CASH" | "ONLINE" | "CREDIT"; collected: number; owed: number; channel: string | null; description: string | null; by: string | null;
-};
 type ExpenseRow = { date: string; title: string; category: string; amount: number; description: string | null; by: string | null };
 type CollectionRow = { date: string; customer: string; shop: string | null; product: string; amount: number; method: string; note: string | null; by: string | null };
 
-/** Year and month of an instant in Kathmandu, as "2026-12". */
-const monthKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" }).slice(0, 7);
+/** /reports/summary: totals per Kathmandu day, and the year's breakdowns. */
+type Group = { name: string; amount: number; qty: number; count: number };
+type Summary = {
+  days: { day: string; sales: number; count: number; creditSold: number; collected: number; expenses: number; expenseCount: number }[];
+  owed: number;
+  byProduct: Group[];
+  byChannel: Group[];
+  byMethod: Group[];
+  byCategory: Group[];
+};
+
 const monthLabel = (key: string) => {
   const [y, m] = key.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -27,74 +34,64 @@ type Month = { key: string; sales: number; creditSold: number; collected: number
 
 /**
  * The year's figures, month by month: what was sold, what came in, what went
- * out. Built here from the year's rows (/reports/rows) so every export and
- * every total on the page agree.
+ * out. The server adds them up per day (/reports/summary) and months are made
+ * here, so the page loads a few kilobytes, not the year's rows.
  */
 export default function ReportsPage() {
+  const visit = useTabVisit();
   const { selected } = useSeason();
-  const [data, setData] = useState<{ year: number; sales: SaleRow[]; expenses: ExpenseRow[]; collections: CollectionRow[] } | null>(null);
+  const [data, setData] = useState<{ year: number; summary: Summary } | null>(null);
   const [failed, setFailed] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
-    Promise.all([
-      fetchRows<SaleRow>("sales", selected),
-      fetchRows<ExpenseRow>("expenses", selected),
-      fetchRows<CollectionRow>("collections", selected),
-    ])
-      .then(([sales, expenses, collections]) => live && setData({ year: selected, sales, expenses, collections }))
+    apiFetch(`/reports/summary?season=${selected}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const summary: Summary = await res.json();
+        if (live) setData({ year: selected, summary });
+      })
       .catch(() => live && setFailed(selected));
     return () => {
       live = false;
     };
-  }, [selected]);
+  }, [selected, visit]);
 
   const report = useMemo(() => {
     if (!data) return null;
+    const { summary } = data;
     const months = new Map<string, Month>();
-    const month = (iso: string) => {
-      const key = monthKey(iso);
+    for (const d of summary.days) {
+      const key = d.day.slice(0, 7);
       let m = months.get(key);
       if (!m) months.set(key, (m = { key, sales: 0, creditSold: 0, collected: 0, expenses: 0, profit: 0, count: 0 }));
-      return m;
-    };
-    for (const s of data.sales) {
-      const m = month(s.date);
-      m.sales += s.amount;
-      m.count += 1;
-      if (s.paymentMethod === "CREDIT") m.creditSold += s.amount;
+      m.sales += d.sales;
+      m.count += d.count;
+      m.creditSold += d.creditSold;
+      m.collected += d.collected;
+      m.expenses += d.expenses;
     }
-    for (const c of data.collections) month(c.date).collected += c.amount;
-    for (const e of data.expenses) month(e.date).expenses += e.amount;
     const rows = [...months.values()].sort((a, b) => a.key.localeCompare(b.key));
     for (const m of rows) m.profit = m.sales - m.expenses;
 
-    const group = <T,>(items: T[], key: (t: T) => string, value: (t: T) => number, qty?: (t: T) => number) => {
-      const g = new Map<string, { name: string; amount: number; qty: number; count: number }>();
-      for (const it of items) {
-        const k = key(it);
-        const cur = g.get(k) ?? { name: k, amount: 0, qty: 0, count: 0 };
-        cur.amount += value(it);
-        cur.qty += qty ? qty(it) : 0;
-        cur.count += 1;
-        g.set(k, cur);
-      }
-      return [...g.values()].sort((a, b) => b.amount - a.amount);
-    };
-
-    const totalSales = data.sales.reduce((s, x) => s + x.amount, 0);
-    const totalExpenses = data.expenses.reduce((s, x) => s + x.amount, 0);
+    const sum = (pick: (d: Summary["days"][number]) => number) => summary.days.reduce((s, d) => s + pick(d), 0);
+    const totalSales = sum((d) => d.sales);
+    const totalExpenses = sum((d) => d.expenses);
     return {
       months: rows,
       totalSales,
       totalExpenses,
+      salesCount: sum((d) => d.count),
+      expenseCount: sum((d) => d.expenseCount),
       profit: totalSales - totalExpenses,
-      owed: data.sales.reduce((s, x) => s + x.owed, 0),
-      collected: data.collections.reduce((s, x) => s + x.amount, 0),
-      byProduct: group(data.sales, (s) => s.product, (s) => s.amount, (s) => s.quantity),
-      byChannel: group(data.sales, (s) => s.channel ?? "", (s) => s.amount),
-      byCategory: group(data.expenses, (e) => e.category, (e) => e.amount),
-      byMethod: group(data.sales, (s) => s.paymentMethod, (s) => s.amount),
+      owed: summary.owed,
+      collected: sum((d) => d.collected),
+      byProduct: summary.byProduct,
+      byChannel: summary.byChannel,
+      byCategory: summary.byCategory,
+      byMethod: summary.byMethod,
     };
   }, [data]);
 
@@ -115,12 +112,23 @@ export default function ReportsPage() {
     );
   };
 
-  const exportRows = (kind: "expenses" | "collections") => {
-    if (!data) return;
+  // The rows are fetched only when someone asks for the file.
+  const exportRows = async (kind: "expenses" | "collections") => {
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      await writeRows(kind);
+    } catch {
+      setExportFailed(true);
+    }
+    setExporting(false);
+  };
+  const writeRows = async (kind: "expenses" | "collections") => {
     if (kind === "expenses") {
+      const expenses = await fetchRows<ExpenseRow>("expenses", selected);
       downloadText(
         `expenses-year-${selected}.csv`,
-        toCsv(data.expenses, [
+        toCsv(expenses, [
           { header: "Date", value: (e) => csvDate(e.date) },
           { header: "Title", value: (e) => e.title },
           { header: "Category", value: (e) => e.category },
@@ -130,9 +138,10 @@ export default function ReportsPage() {
         ]),
       );
     } else {
+      const collections = await fetchRows<CollectionRow>("collections", selected);
       downloadText(
         `credit-collected-year-${selected}.csv`,
-        toCsv(data.collections, [
+        toCsv(collections, [
           { header: "Date", value: (c) => csvDate(c.date) },
           { header: "Customer", value: (c) => c.customer },
           { header: "B2B shop", value: (c) => c.shop },
@@ -169,10 +178,10 @@ export default function ReportsPage() {
         description="Month by month: what was sold, what was spent, and what is still to come in. Months run in Nepal time."
         action={
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => exportRows("expenses")}>
+            <Button variant="secondary" onClick={() => exportRows("expenses")} disabled={exporting}>
               <Download className="w-4 h-4" /> Expenses
             </Button>
-            <Button variant="secondary" onClick={() => exportRows("collections")}>
+            <Button variant="secondary" onClick={() => exportRows("collections")} disabled={exporting}>
               <Download className="w-4 h-4" /> Collections
             </Button>
             <Button onClick={exportPnl}>
@@ -182,9 +191,13 @@ export default function ReportsPage() {
         }
       />
 
+      {exportFailed && (
+        <p className="text-sm text-rose-700">The export could not be loaded. Check the connection and try again.</p>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Sold" value={rs(report.totalSales)} hint={`${data.sales.length} sales`} tone="emerald" icon={TrendingUp} />
-        <Stat label="Spent" value={rs(report.totalExpenses)} hint={`${data.expenses.length} expenses`} tone="rose" icon={TrendingDown} />
+        <Stat label="Sold" value={rs(report.totalSales)} hint={`${report.salesCount} sales`} tone="emerald" icon={TrendingUp} />
+        <Stat label="Spent" value={rs(report.totalExpenses)} hint={`${report.expenseCount} expenses`} tone="rose" icon={TrendingDown} />
         <Stat
           label="Profit"
           value={rs(report.profit)}

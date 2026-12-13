@@ -1,4 +1,5 @@
 import prisma from "./prisma";
+import { cached, forget } from "./cache";
 
 /**
  * Business years ("Year 1", "Year 2", …), like seasons in a game.
@@ -50,6 +51,7 @@ async function writeStarts(starts: StoredStart[], adminId?: string): Promise<voi
     create: { key: SEASONS_KEY, value, updatedBy: adminId },
     update: { value, updatedBy: adminId },
   });
+  forget(SEASONS_KEY);
 }
 
 function build(starts: StoredStart[]): Season[] {
@@ -62,8 +64,10 @@ function build(starts: StoredStart[]): Season[] {
   }));
 }
 
+/** Read on most requests (every ?season=), so through the cache; build()
+ *  makes fresh objects each time, so callers may keep what they get. */
 export async function getSeasons(): Promise<Season[]> {
-  return build(await readStarts());
+  return build(await cached(SEASONS_KEY, readStarts));
 }
 
 export function currentSeason(seasons: Season[]): Season {

@@ -39,6 +39,7 @@ import LedgerModal from "../_components/LedgerModal";
 import { B2B_TONES, B2B_TYPES, type B2BClient, type B2BType } from "../_data/types";
 import { useSeason } from "../_data/season";
 import { toCsv, downloadText } from "../_data/csv";
+import { useTabVisit } from "../_data/tab";
 
 /** Build a Google Maps link for a shop — prefer a saved pin, else search the address. */
 const mapsLink = (c: Pick<B2BClient, "mapUrl" | "address" | "shopName">) =>
@@ -87,6 +88,7 @@ function since(iso: string | null | undefined): string {
 }
 
 export default function B2BPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   const { canEdit } = useSeason();
   const [clients, setClients] = useState<B2BClient[]>([]);
   const [view, setView] = useState<View>("all");
@@ -127,7 +129,7 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
   useEffect(() => {
     const t = setTimeout(() => fetchClients(page, filter, search, view, sort), 250);
     return () => clearTimeout(t);
-  }, [page, filter, search, view, sort, fetchClients]);
+  }, [page, filter, search, view, sort, fetchClients, visit]);
 
   const refresh = () => fetchClients(page, filter, search, view, sort);
 

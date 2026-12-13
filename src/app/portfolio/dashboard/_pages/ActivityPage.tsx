@@ -6,6 +6,7 @@ import { History, Search, ShoppingCart, ClipboardList, Receipt, Store, Inbox, Bo
 import { apiFetch } from "@/lib/api";
 import { Card, SectionHeading, EmptyState, Pagination, Segmented } from "../_components/primitives";
 import type { AuditLog } from "../_data/types";
+import { useTabVisit } from "../_data/tab";
 
 const ENTITIES: { id: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "", label: "Everything", icon: History },
@@ -69,6 +70,7 @@ const when = (iso: string) =>
  * history began. Edits show the old and new value of each field.
  */
 export default function ActivityPage() {
+  const visit = useTabVisit();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [entity, setEntity] = useState("");
@@ -96,7 +98,7 @@ export default function ActivityPage() {
   useEffect(() => {
     const t = setTimeout(() => void load(page, entity, person, search), 250);
     return () => clearTimeout(t);
-  }, [page, entity, person, search, load]);
+  }, [page, entity, person, search, load, visit]);
 
   const iconFor = (e: string) => ENTITIES.find((x) => x.id === e)?.icon ?? History;
 
@@ -148,7 +150,7 @@ export default function ActivityPage() {
       </Card>
 
       <Card className="overflow-hidden">
-        {loading ? (
+        {loading && logs.length === 0 ? (
           <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>
         ) : logs.length === 0 ? (
           <EmptyState icon={History} title="Nothing here yet" message="Changes made from now on are recorded here." />

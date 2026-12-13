@@ -27,6 +27,7 @@ import { CHANNELS, channelLabel, channelColor } from "../_data/channels";
 import { catalogProduct } from "../_data/catalog";
 import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
 import { useSeason, errorText } from "../_data/season";
+import { useTabVisit } from "../_data/tab";
 
 const PM_ICONS: Record<PaymentMethod, React.ComponentType<{ className?: string }>> = {
   CASH: Banknote,
@@ -51,6 +52,7 @@ const emptyForm = () => ({
 });
 
 export default function SalesPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   // Staff can record and edit sales in the current year; only the owner deletes.
   const { selected, isOwner, canEdit } = useSeason();
   const [sales, setSales] = useState<Sale[]>([]);
@@ -92,7 +94,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
 
   useEffect(() => {
     fetchSales(page, filter, channel);
-  }, [page, filter, channel, fetchSales]);
+  }, [page, filter, channel, fetchSales, visit]);
 
   // The "sold to" list, loaded the first time the form opens.
   useEffect(() => {
@@ -404,7 +406,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
             </tbody>
           </table>
         </div>
-        {loading && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
+        {loading && filtered.length === 0 && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
         {!loading && filtered.length === 0 && (
           <EmptyState
             icon={ShoppingCart}
@@ -416,7 +418,7 @@ export default function SalesPage({ onToast }: { onToast: (msg: string) => void 
       </Card>
 
       <div className="md:hidden space-y-3">
-        {loading ? (
+        {loading && filtered.length === 0 ? (
           <Card><div className="p-6 text-center text-sm text-[#1A1410]/40">Loading…</div></Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon={ShoppingCart} title={filter === "OWED" ? "Nothing owed" : "No sales yet"} message={filter === "OWED" ? "Every credit sale has been paid." : "Tap + to record one."} /></Card>

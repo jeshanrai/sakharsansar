@@ -19,6 +19,7 @@ import {
 import { EXPENSE_CATEGORIES, CATEGORY_COLORS, type Expense } from "../_data/types";
 import { useSeason, errorText } from "../_data/season";
 import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
+import { useTabVisit } from "../_data/tab";
 
 /** A day as YYYY-MM-DD in Nepal time. toISOString() gives the UTC day, which
  *  is yesterday until 05:45; the backend reads the day in Nepal time too. */
@@ -27,6 +28,7 @@ const ktmDay = (d: Date = new Date()) => d.toLocaleDateString("en-CA", { timeZon
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
 export default function ExpensesPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   const { selected, canEdit } = useSeason();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [totalPages, setTotalPages] = useState(1);
@@ -88,7 +90,7 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
 
   useEffect(() => {
     fetchExpenses(page, category);
-  }, [page, category, fetchExpenses]);
+  }, [page, category, fetchExpenses, visit]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -323,13 +325,13 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
             </tbody>
           </table>
         </div>
-        {loading && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
+        {loading && filtered.length === 0 && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
         {!loading && filtered.length === 0 && <EmptyState icon={Receipt} title="No expenses" message="Add your first expense to get started." />}
         {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
       </Card>
 
       <div className="md:hidden space-y-3">
-        {loading ? (
+        {loading && filtered.length === 0 ? (
           <Card><div className="p-6 text-center text-sm text-[#1A1410]/40">Loading…</div></Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon={Receipt} title="No expenses" message="Tap + to record one." /></Card>

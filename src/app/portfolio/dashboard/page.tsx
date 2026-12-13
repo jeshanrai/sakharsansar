@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { markInternalTraffic } from "@/lib/internal-traffic";
@@ -21,6 +21,7 @@ import ReportsPage from "./_pages/ReportsPage";
 import ActivityPage from "./_pages/ActivityPage";
 import { SeasonContext, type Season, type SeasonState } from "./_data/season";
 import { PulseContext, type PulseState } from "./_data/pulse";
+import { TabContext } from "./_data/tab";
 import type { Pulse } from "./_data/types";
 
 /** How often to check for new orders while the dashboard is on screen. */
@@ -38,19 +39,23 @@ export default function Dashboard() {
   const [selected, setSelected] = useState(1);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [tick, setTick] = useState(0);
+  // Tabs opened in this year stay mounted (hidden) so going back is instant;
+  // `visits` tells a tab it was opened again, so it refreshes in place.
+  const [kept, setKept] = useState<{ year: number; tabs: Tab[] }>({ year: 0, tabs: [] });
+  const [visits, setVisits] = useState<Partial<Record<Tab, number>>>({});
   // The newest order and enquiry seen so far, to notice new ones.
   const seen = useRef<{ order?: string; enquiry?: string } | null>(null);
 
   const current = seasons[seasons.length - 1].number;
 
-  const loadSeasons = useCallback(async () => {
-    const res = await apiFetch("/seasons");
+  const applySeasons = useCallback(async (res: Response) => {
     if (!res.ok) return;
     const data: { seasons: Season[]; current: number } = await res.json();
     setSeasons(data.seasons);
     // Land on the current year, including straight after one is closed.
     setSelected(data.current);
   }, []);
+  const loadSeasons = useCallback(async () => applySeasons(await apiFetch("/seasons")), [applySeasons]);
 
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -58,21 +63,23 @@ export default function Dashboard() {
       router.replace("/portfolio");
       return;
     }
-    apiFetch("/auth/me")
-      .then(async (res) => {
+    // Who is signed in and which years exist don't depend on each other:
+    // asked together, the first screen waits for one round trip, not two.
+    Promise.all([apiFetch("/auth/me"), apiFetch("/seasons")])
+      .then(async ([res, seasonsRes]) => {
         if (!res.ok) {
           router.replace("/portfolio");
           return;
         }
         const data = await res.json();
+        await applySeasons(seasonsRes);
         markInternalTraffic();
         setAdminName(data.name);
         setIsOwner(data.isOwner === true);
-        await loadSeasons();
         setAuthReady(true);
       })
       .catch(() => router.replace("/portfolio"));
-  }, [router, loadSeasons]);
+  }, [router, applySeasons]);
 
   const season = useMemo<SeasonState>(
     () => ({
@@ -126,6 +133,24 @@ export default function Dashboard() {
   const pulseState = useMemo<PulseState>(() => ({ pulse, tick }), [pulse, tick]);
 
 
+  const openTab = (t: Tab) => {
+    setKept((k) => {
+      const tabs = k.year === selected ? k.tabs : [activeTab];
+      return { year: selected, tabs: tabs.includes(t) ? tabs : [...tabs, t] };
+    });
+    setVisits((v) => ({ ...v, [t]: (v[t] ?? 0) + 1 }));
+    setActiveTab(t);
+  };
+  // A year switch remounts the pages (key below); only the open one comes back.
+  const mounted = new Set<Tab>(kept.year === selected ? [...kept.tabs, activeTab] : [activeTab]);
+  const pane = (t: Tab, page: ReactNode) =>
+    mounted.has(t) && (
+      <TabContext.Provider key={t} value={{ visit: visits[t] ?? 0 }}>
+        {/* A hidden page's animation restarts when it is shown again. */}
+        <div hidden={t !== activeTab} className="animate-tab-in">{page}</div>
+      </TabContext.Provider>
+    );
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     router.push("/portfolio");
@@ -144,7 +169,7 @@ export default function Dashboard() {
     <PulseContext.Provider value={pulseState}>
     <AdminShell
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={openTab}
       adminName={adminName}
       roleLabel={isOwner ? "Owner" : "Staff"}
       onLogout={() => setLogoutOpen(true)}
@@ -163,19 +188,19 @@ export default function Dashboard() {
       )}
       {/* Keyed by year so each page refetches and starts on page 1. */}
       <div key={selected}>
-        {activeTab === "overview" && <OverviewPage adminName={adminName} />}
-        {activeTab === "orders" && <OrdersPage onToast={showToast} />}
-        {activeTab === "enquiries" && <EnquiriesPage onToast={showToast} />}
-        {activeTab === "sales" && <SalesPage onToast={showToast} />}
-        {activeTab === "delivery" && <DeliveryPage onToast={showToast} />}
-        {activeTab === "expenses" && <ExpensesPage onToast={showToast} />}
-        {activeTab === "b2b" && <B2BPage onToast={showToast} />}
-        {activeTab === "users" && <UsersPage />}
-        {activeTab === "settings" && <SettingsPage onToast={showToast} />}
-        {activeTab === "stock" && <StockPage onToast={showToast} />}
-        {activeTab === "customers" && <CustomersPage onToast={showToast} />}
-        {activeTab === "reports" && <ReportsPage />}
-        {activeTab === "activity" && <ActivityPage />}
+        {pane("overview", <OverviewPage adminName={adminName} />)}
+        {pane("orders", <OrdersPage onToast={showToast} />)}
+        {pane("enquiries", <EnquiriesPage onToast={showToast} />)}
+        {pane("sales", <SalesPage onToast={showToast} />)}
+        {pane("delivery", <DeliveryPage onToast={showToast} />)}
+        {pane("expenses", <ExpensesPage onToast={showToast} />)}
+        {pane("b2b", <B2BPage onToast={showToast} />)}
+        {pane("users", <UsersPage />)}
+        {pane("settings", <SettingsPage onToast={showToast} />)}
+        {pane("stock", <StockPage onToast={showToast} />)}
+        {pane("customers", <CustomersPage onToast={showToast} />)}
+        {pane("reports", <ReportsPage />)}
+        {pane("activity", <ActivityPage />)}
       </div>
       <Toast visible={toast.visible} message={toast.message} />
       <ConfirmDialog

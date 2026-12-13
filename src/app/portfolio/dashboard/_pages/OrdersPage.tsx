@@ -13,6 +13,7 @@ import { channelLabel } from "../_data/channels";
 import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
 import NewOrderModal from "../_components/NewOrderModal";
 import { InvoiceModal, invoiceFromOrder, type Invoice } from "../_components/InvoiceSheet";
+import { useTabVisit } from "../_data/tab";
 
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 const STATUSES: ("ALL" | OrderStatus)[] = ["ALL", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
@@ -23,6 +24,7 @@ const PM_ICONS: Record<PaymentMethod, React.ComponentType<{ className?: string }
 };
 
 export default function OrdersPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   const { selected, canEdit } = useSeason();
   // A new order arriving (see page.tsx) bumps this, and the list refetches.
   const { tick } = usePulse();
@@ -59,7 +61,7 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
 
   useEffect(() => {
     fetchOrders(page, filter);
-  }, [page, filter, fetchOrders, tick]);
+  }, [page, filter, fetchOrders, tick, visit]);
 
   const exportCsv = async () => {
     setExporting(true);
@@ -308,13 +310,13 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
         </div>
 
         {!loading && filtered.length === 0 && <EmptyState icon={ClipboardList} title="No orders found" message="Try a different filter." />}
-        {loading && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
+        {loading && filtered.length === 0 && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
 
         {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
       </Card>
 
       <div className="md:hidden space-y-3">
-        {loading ? (
+        {loading && filtered.length === 0 ? (
           <Card><div className="p-6 text-center text-sm text-[#1A1410]/40">Loading…</div></Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon={ClipboardList} title="No orders found" message="Try a different filter." /></Card>

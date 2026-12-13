@@ -444,6 +444,13 @@
   .animate-fade-rise {
     animation: fade-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+  /* A dashboard tab being shown (its `hidden` going away restarts it). No
+     fill after the end: a `translate` left in effect would make the tab the
+     containing block of its dialogs, whose fixed backdrops would then cover
+     the tab instead of the screen. */
+  .animate-tab-in {
+    animation: fade-rise 0.22s ease-out backwards;
+  }
   @keyframes badge-pop {
     from { opacity: 0; scale: 0.85; rotate: -10deg; }
   }
@@ -484,6 +491,7 @@
     .animate-panel-in,
     .animate-slide-in,
     .animate-fade-rise,
+    .animate-tab-in,
     .animate-badge-pop,
     .animate-progress-fill { animation: none; }
   }

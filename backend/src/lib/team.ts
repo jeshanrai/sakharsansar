@@ -1,4 +1,5 @@
 import prisma from "./prisma";
+import { cached, forget } from "./cache";
 
 /**
  * Who has been removed from the team.
@@ -17,7 +18,13 @@ const KEY = "removedAdmins";
 
 export type RemovedAdmin = { adminId: string; removedAt: string; removedBy?: string };
 
+/** Checked on every request (middleware/auth.ts), so read through the cache. */
 export async function readRemoved(): Promise<RemovedAdmin[]> {
+  return [...(await cached(KEY, loadRemoved))];
+}
+
+/** Straight from the database: what changes are based on. */
+async function loadRemoved(): Promise<RemovedAdmin[]> {
   try {
     const row = await prisma.setting.findUnique({ where: { key: KEY } });
     if (!row) return [];
@@ -45,16 +52,35 @@ async function write(list: RemovedAdmin[], by?: string): Promise<void> {
     create: { key: KEY, value, updatedBy: by },
     update: { value, updatedBy: by },
   });
+  forget(KEY);
 }
 
 export async function removeAdmin(adminId: string, by?: string): Promise<void> {
-  const list = await readRemoved();
+  const list = await loadRemoved();
   if (list.some((r) => r.adminId === adminId)) return;
   list.push({ adminId, removedAt: new Date().toISOString(), removedBy: by });
   await write(list, by);
 }
 
 export async function restoreAdmin(adminId: string, by?: string): Promise<void> {
-  const list = await readRemoved();
+  const list = await loadRemoved();
   await write(list.filter((r) => r.adminId !== adminId), by);
+}
+
+/**
+ * Staff names by id, for the "By" column of lists. There are a handful of
+ * staff and names don't change from the dashboard, so lists attach them from
+ * here instead of joining Admin on every query.
+ */
+export function adminNames(): Promise<Map<string, string>> {
+  return cached("adminNames", async () => {
+    const admins = await prisma.admin.findMany({ select: { id: true, name: true } });
+    return new Map(admins.map((a) => [a.id, a.name]));
+  });
+}
+
+/** `{ name }` for a staff id, the shape the dashboard reads; null if unknown. */
+export function byName(names: Map<string, string>, id: string | null | undefined): { name: string } | null {
+  const name = id ? names.get(id) : undefined;
+  return name === undefined ? null : { name };
 }

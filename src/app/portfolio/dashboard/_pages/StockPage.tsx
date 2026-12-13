@@ -22,6 +22,7 @@ import { CATALOG } from "../_data/catalog";
 import { useSeason, errorText } from "../_data/season";
 import { toCsv, downloadText } from "../_data/csv";
 import type { StockLine, StockEntry } from "../_data/types";
+import { useTabVisit } from "../_data/tab";
 
 /**
  * Stock on hand. Counting for a product starts at its first entry (the
@@ -29,6 +30,7 @@ import type { StockLine, StockEntry } from "../_data/types";
  * backend/src/lib/stock.ts.
  */
 export default function StockPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   const { canEdit } = useSeason();
   const [lines, setLines] = useState<StockLine[] | null>(null);
   const [entries, setEntries] = useState<StockEntry[]>([]);
@@ -51,7 +53,7 @@ export default function StockPage({ onToast }: { onToast: (msg: string) => void 
     return () => {
       alive = false;
     };
-  }, [version]);
+  }, [version, visit]);
 
   useEffect(() => {
     let alive = true;
@@ -68,7 +70,7 @@ export default function StockPage({ onToast }: { onToast: (msg: string) => void 
     return () => {
       alive = false;
     };
-  }, [page, product, version]);
+  }, [page, product, version, visit]);
 
   const reload = () => setVersion((v) => v + 1);
 

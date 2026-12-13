@@ -43,28 +43,42 @@ export type Customer = {
   shop: string | null;
 };
 
+/** A sale as the customer list reads it, with its shop's details when it has one. */
+type SaleRow = {
+  date: Date;
+  customer: string;
+  phone: string | null;
+  amount: number;
+  product: string;
+  quantity: number;
+  channel: string | null;
+  shopName: string | null;
+  shopPhone: string | null;
+  shopAddress: string | null;
+};
+
 const digits = (p: string | null | undefined) => (p ?? "").replace(/\D/g, "").slice(-10);
 
 /** Every customer, most recent first. */
 export async function allCustomers(): Promise<Customer[]> {
-  const [orders, sales] = await Promise.all([
+  // One stage: the three reads are independent.
+  const [orders, sales, linked] = await Promise.all([
     prisma.order.findMany({
       where: { deletedAt: null, saleId: null, status: { not: "CANCELLED" } },
       select: { createdAt: true, customer: true, phone: true, email: true, address: true, amount: true, product: true, quantity: true, channel: true },
     }),
-    prisma.sale.findMany({
-      where: { deletedAt: null },
-      select: {
-        date: true, customer: true, phone: true, amount: true, product: true, quantity: true, channel: true,
-        b2bClient: { select: { shopName: true, phone: true, address: true } },
-      },
+    // Joined in SQL: a Prisma include would be a second, sequential query.
+    prisma.$queryRaw<SaleRow[]>`
+      SELECT s."date", s."customer", s."phone", s."amount", s."product", s."quantity", s."channel",
+             b."shopName" AS "shopName", b."phone" AS "shopPhone", b."address" AS "shopAddress"
+      FROM "Sale" s LEFT JOIN "B2BClient" b ON b."id" = s."b2bClientId"
+      WHERE s."deletedAt" IS NULL`,
+    // Sales made from an order keep the order's email and address.
+    prisma.order.findMany({
+      where: { deletedAt: null, saleId: { not: null } },
+      select: { phone: true, email: true, address: true, createdAt: true },
     }),
   ]);
-  // Sales made from an order keep the order's email and address.
-  const linked = await prisma.order.findMany({
-    where: { deletedAt: null, saleId: { not: null } },
-    select: { phone: true, email: true, address: true, createdAt: true },
-  });
 
   const purchases: Purchase[] = [
     ...orders.map((o) => ({
@@ -73,8 +87,8 @@ export async function allCustomers(): Promise<Customer[]> {
     })),
     ...sales.map((s) => ({
       // A sale to a shop with no number of its own uses the shop's.
-      at: s.date, name: s.customer, phone: s.phone || s.b2bClient?.phone || null, email: null, address: s.b2bClient?.address ?? null,
-      amount: s.amount, product: s.product, quantity: s.quantity, channel: s.channel, shop: s.b2bClient?.shopName ?? null,
+      at: s.date, name: s.customer, phone: s.phone || s.shopPhone || null, email: null, address: s.shopAddress,
+      amount: s.amount, product: s.product, quantity: s.quantity, channel: s.channel, shop: s.shopName,
     })),
   ];
 

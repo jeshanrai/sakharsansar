@@ -233,10 +233,13 @@ router.get("/", requireAuth, async (req: Request, res: Response): Promise<void> 
     where.status = status as OrderStatus;
   }
 
-  const [orders, total] = await Promise.all([
+  // One stage. Which orders have a payment screenshot is asked for the whole
+  // range at once (ids only; few orders have one) instead of after the page
+  // loads, which cost a second round trip.
+  const [orders, total, proofRows] = await Promise.all([
     prisma.order.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: Number(limit),
       // Screenshots are large; the list only says whether one exists, and the
@@ -244,14 +247,9 @@ router.get("/", requireAuth, async (req: Request, res: Response): Promise<void> 
       omit: { paymentProof: true },
     }),
     prisma.order.count({ where }),
+    prisma.order.findMany({ where: { ...where, paymentProof: { not: null } }, select: { id: true } }),
   ]);
-
-  const withProof = new Set(
-    (await prisma.order.findMany({
-      where: { id: { in: orders.map((o) => o.id) }, paymentProof: { not: null } },
-      select: { id: true },
-    })).map((o) => o.id),
-  );
+  const withProof = new Set(proofRows.map((o) => o.id));
 
   res.json({ orders: orders.map((o) => ({ ...o, hasProof: withProof.has(o.id) })), total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
 });

@@ -24,6 +24,7 @@ import {
   type EnquiryType,
 } from "../_data/types";
 import { usePulse } from "../_data/pulse";
+import { useTabVisit } from "../_data/tab";
 
 const STATUS_FILTERS: ("ALL" | EnquiryStatus)[] = ["ALL", "NEW", "READ", "REPLIED", "ARCHIVED"];
 const TYPE_FILTERS: ("ALL" | EnquiryType)[] = ["ALL", "B2C", "B2B", "GIFTING", "PARTNERSHIP", "OTHER"];
@@ -35,6 +36,7 @@ const telHref = (c: string) => `tel:${c.replace(/[^\d+]/g, "")}`;
 const waHref = (c: string) => `https://wa.me/${c.replace(/[^\d]/g, "")}`;
 
 export default function EnquiriesPage({ onToast }: { onToast: (msg: string) => void }) {
+  const visit = useTabVisit();
   // Goes up when a new enquiry arrives (page.tsx); the list refetches.
   const { tick } = usePulse();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
@@ -68,7 +70,7 @@ export default function EnquiriesPage({ onToast }: { onToast: (msg: string) => v
 
   useEffect(() => {
     fetchEnquiries(page, status, type);
-  }, [page, status, type, fetchEnquiries, tick]);
+  }, [page, status, type, fetchEnquiries, tick, visit]);
 
   const updateStatus = async (id: string, next: EnquiryStatus, prev: EnquiryStatus) => {
     if (next === prev) return;
@@ -247,13 +249,13 @@ export default function EnquiriesPage({ onToast }: { onToast: (msg: string) => v
         {!loading && filtered.length === 0 && (
           <EmptyState icon={Inbox} title="No enquiries found" message="New messages from the contact form land here." />
         )}
-        {loading && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
+        {loading && filtered.length === 0 && <div className="p-8 text-center text-sm text-[#1A1410]/40">Loading…</div>}
         {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
       </Card>
 
       {/* Mobile cards */}
       <div className="md:hidden space-y-3">
-        {loading ? (
+        {loading && filtered.length === 0 ? (
           <Card><div className="p-6 text-center text-sm text-[#1A1410]/40">Loading…</div></Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon={Inbox} title="No enquiries found" message="New messages land here." /></Card>

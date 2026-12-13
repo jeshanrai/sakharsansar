@@ -312,17 +312,10 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
 
         {/* Page content */}
         <main className="px-4 sm:px-6 lg:px-8 pt-3 pb-24 lg:pb-10 max-w-[1500px] mx-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          {/* Not keyed by tab: the dashboard keeps opened tabs mounted, and a
+              key here would rebuild every one of them on each switch. Each
+              page plays its own entrance when it is shown. */}
+          {children}
         </main>
       </div>
 
