@@ -335,3 +335,104 @@ export function EmptyState({
     </div>
   );
 }
+
+/* ───────────────────── Pagination ───────────────────── */
+export function Pagination({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (p: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2 p-4 border-t border-[#1A1410]/5">
+      <button
+        onClick={() => onPage(Math.max(1, page - 1))}
+        disabled={page === 1}
+        className="h-9 px-3 rounded-lg text-xs font-medium bg-[#FAF6EE] text-[#1A1410]/70 disabled:opacity-40 hover:bg-[#1A1410]/5 transition-colors"
+      >
+        Previous
+      </button>
+      <span className="text-xs text-[#1A1410]/50">
+        Page {page} of {totalPages}
+      </span>
+      <button
+        onClick={() => onPage(Math.min(totalPages, page + 1))}
+        disabled={page === totalPages}
+        className="h-9 px-3 rounded-lg text-xs font-medium bg-[#FAF6EE] text-[#1A1410]/70 disabled:opacity-40 hover:bg-[#1A1410]/5 transition-colors"
+      >
+        Next
+      </button>
+    </div>
+  );
+}
+
+/* ───────────────────── Stat ───────────────────── */
+export function Stat({
+  label,
+  value,
+  hint,
+  tone = "default",
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "default" | "emerald" | "sky" | "orange" | "rose" | "violet" | "amber";
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
+  const tones = {
+    default: "text-[#1A1410]",
+    emerald: "text-emerald-600",
+    sky: "text-sky-600",
+    orange: "text-[#C4623E]",
+    rose: "text-rose-600",
+    violet: "text-violet-600",
+    amber: "text-amber-600",
+  };
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] tracking-[0.18em] uppercase text-[#1A1410]/45 font-medium">{label}</p>
+        {Icon && <Icon className={`w-4 h-4 shrink-0 ${tones[tone]}`} />}
+      </div>
+      <p className={`font-serif text-xl sm:text-2xl mt-1.5 tabular-nums tracking-tight ${tones[tone]}`}>{value}</p>
+      {hint && <p className="text-[11px] text-[#1A1410]/45 mt-1">{hint}</p>}
+    </Card>
+  );
+}
+
+/* ───────────────────── Tabs (segmented filter) ───────────────────── */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`h-9 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+            value === o.id ? "bg-[#1A1410] text-[#FAF6EE]" : "bg-[#FAF6EE] text-[#1A1410]/55 hover:text-[#1A1410]"
+          }`}
+        >
+          {o.label}
+          {o.count !== undefined && o.count > 0 && (
+            <span className={`ml-1.5 tabular-nums ${value === o.id ? "text-[#E8A857]" : "text-[#C4623E]"}`}>{o.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Rupees, as the dashboard writes them. */
+export const rs = (n: number) => `Rs. ${Math.round(n || 0).toLocaleString("en-US")}`;
+
+/** "12 Dec 2026", in Nepal time. */
+export const fmtDate = (iso: string | Date) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kathmandu" });
+
+/** A day as YYYY-MM-DD in Nepal time, for date inputs. */
+export const ktmDay = (d: Date = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });

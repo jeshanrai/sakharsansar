@@ -7,7 +7,11 @@ import {
   setNotificationEvents,
   isEmail,
   MAX_NOTIFY_EMAILS,
+  getBusinessDetails,
+  setBusinessDetails,
 } from "../lib/settings";
+import { audit, diff } from "../lib/audit";
+import { isOwner } from "../lib/owner";
 import { MAIL_FROM, mailConfigured, sendOrderNotification } from "../lib/mailer";
 
 const router = Router();
@@ -37,12 +41,21 @@ router.put("/notifications", async (req: AuthRequest, res: Response): Promise<vo
     return;
   }
   try {
+    const [before, eventsBefore] = await Promise.all([getNotificationEmails(), getNotificationEvents()]);
     const emails = await setNotificationEmails(raw as string[], req.adminId);
     const rawEvents: unknown = req.body?.events;
     const events =
       rawEvents && typeof rawEvents === "object"
         ? await setNotificationEvents(rawEvents as Record<string, unknown>, req.adminId)
         : await getNotificationEvents();
+    const changes = diff(
+      { emails: before.emails, ...eventsBefore },
+      { emails, ...events },
+      ["emails", "order", "enquiry", "sale", "expense"],
+    );
+    if (changes) {
+      audit({ adminId: req.adminId, entity: "settings", entityId: "notifications", action: "update", summary: "Notification emails changed", changes });
+    }
     res.json({ emails, source: "settings", events });
   } catch (err) {
     console.error(err);
@@ -50,6 +63,26 @@ router.put("/notifications", async (req: AuthRequest, res: Response): Promise<vo
       error: "Could not save. If this is a new deploy, run `npx prisma migrate deploy` on the backend.",
     });
   }
+});
+
+// GET /api/settings/business — PAN/VAT number and invoice note.
+router.get("/business", async (_req: AuthRequest, res: Response): Promise<void> => {
+  res.json(await getBusinessDetails());
+});
+
+// PUT /api/settings/business — owner only: these print on every invoice.
+router.put("/business", async (req: AuthRequest, res: Response): Promise<void> => {
+  if (!(await isOwner(req.adminId))) {
+    res.status(403).json({ error: "Only the owner can change what invoices say." });
+    return;
+  }
+  const before = await getBusinessDetails();
+  const after = await setBusinessDetails((req.body ?? {}) as Record<string, unknown>, req.adminId);
+  const changes = diff(before, after, ["pan", "invoiceNote"]);
+  if (changes) {
+    audit({ adminId: req.adminId, entity: "settings", entityId: "business", action: "update", summary: "Invoice details changed", changes });
+  }
+  res.json(after);
 });
 
 // POST /api/settings/notifications/test — send a sample order email now

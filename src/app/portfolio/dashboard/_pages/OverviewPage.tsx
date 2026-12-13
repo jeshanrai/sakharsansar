@@ -34,6 +34,8 @@ import { apiFetch } from "@/lib/api";
 import { Card, Pill } from "../_components/primitives";
 import { STATUS_TONES, PAYMENT_TONES, type DashboardStats, type PaymentMethod } from "../_data/types";
 import { useSeason } from "../_data/season";
+import { usePulse } from "../_data/pulse";
+import { channelLabel, channelColor } from "../_data/channels";
 
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 
@@ -53,6 +55,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 export default function OverviewPage({ adminName }: { adminName: string }) {
   const { selected } = useSeason();
+  const { tick } = usePulse();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [growthRange, setGrowthRange] = useState<"weekly" | "monthly">("monthly");
   const [growthData, setGrowthData] = useState<{ label: string; sales: number }[]>([]);
@@ -67,9 +70,10 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
     if (res.ok) setGrowthData(await res.json());
   }, [selected]);
 
+  // Refetches when a new order arrives (tick).
   useEffect(() => {
     fetchStats();
-  }, [fetchStats]);
+  }, [fetchStats, tick]);
 
   useEffect(() => {
     fetchGrowth(growthRange);
@@ -173,10 +177,41 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
 
       {/* ── Cash position ─────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-        <CashCard label="Cash in Hand" value={stats.cashInHand} icon={Banknote} tone="emerald" subtitle="From cash sales" />
-        <CashCard label="Money in Bank" value={stats.moneyInBank} icon={Landmark} tone="sky" subtitle="Online payments" />
-        <CashCard label="Credit (Receivable)" value={stats.creditAmount} icon={CreditCard} tone="orange" subtitle="Outstanding to collect" />
+        <CashCard label="Cash in Hand" value={stats.cashInHand} icon={Banknote} tone="emerald" subtitle="Cash sales + credit collected in cash" />
+        <CashCard label="Money in Bank" value={stats.moneyInBank} icon={Landmark} tone="sky" subtitle="Online sales + credit collected online" />
+        <CashCard
+          label="Credit (Receivable)"
+          value={stats.creditAmount}
+          icon={CreditCard}
+          tone="orange"
+          subtitle={stats.creditCollected ? `Still to collect · ${rs(stats.creditCollected)} collected` : "Still to collect"}
+        />
       </div>
+
+      {/* ── Where sales came from ─────────────────────── */}
+      {!!stats.salesByChannel?.length && (
+        <Card className="p-5 sm:p-6">
+          <p className="text-[11px] tracking-[0.18em] uppercase text-[#B8763E] font-medium">Channels</p>
+          <h3 className="font-serif text-xl text-[#1A1410] mt-1 mb-4">Where sales came from</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3.5">
+            {stats.salesByChannel.map((c) => {
+              const share = stats.totalSales ? c.amount / stats.totalSales : 0;
+              return (
+                <div key={c.channel ?? "none"}>
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-[#1A1410]">{channelLabel(c.channel)}</span>
+                    <span className="font-medium tabular-nums">{rs(c.amount)}</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 rounded-full bg-[#FAF6EE] overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(2, share * 100)}%`, background: channelColor(c.channel) }} />
+                  </div>
+                  <p className="text-[10px] text-[#1A1410]/45 mt-1">{c.count} sales · {Math.round(share * 100)}%</p>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* ── Main chart + breakdown ────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -184,7 +219,7 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
           <div className="flex items-center justify-between mb-6">
             <div>
               <p className="text-[11px] tracking-[0.18em] uppercase text-[#B8763E] font-medium">Trend</p>
-              <h3 className="font-serif text-xl text-[#1A1410] mt-1">Revenue vs Expenses</h3>
+              <h3 className="font-serif text-xl text-[#1A1410] mt-1">Sales vs Expenses</h3>
               <p className="text-[11px] text-[#1A1410]/45 mt-0.5">Last 6 months</p>
             </div>
           </div>
@@ -217,13 +252,13 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
                   }}
                   formatter={(v) => rs(Number(v))}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#B8763E" strokeWidth={2.5} fill="url(#salesG)" name="Revenue" />
+                <Area type="monotone" dataKey="sales" stroke="#B8763E" strokeWidth={2.5} fill="url(#salesG)" name="Sales" />
                 <Area type="monotone" dataKey="expenses" stroke="#C4623E" strokeWidth={2} fill="url(#expG)" name="Expenses" strokeDasharray="4 4" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
           <div className="flex flex-wrap gap-4 mt-2 pl-2">
-            <Legend swatch="bg-[#B8763E]" label="Revenue" />
+            <Legend swatch="bg-[#B8763E]" label="Sales" />
             <Legend swatch="bg-[#C4623E]" label="Expenses" dashed />
           </div>
         </Card>
@@ -285,7 +320,7 @@ export default function OverviewPage({ adminName }: { adminName: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         {/* Payment Method bar chart */}
         <Card className="p-5 sm:p-6">
-          <p className="text-[11px] tracking-[0.18em] uppercase text-[#B8763E] font-medium">Channels</p>
+          <p className="text-[11px] tracking-[0.18em] uppercase text-[#B8763E] font-medium">Payments</p>
           <h3 className="font-serif text-xl text-[#1A1410] mt-1 mb-4">Sales by Payment</h3>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">

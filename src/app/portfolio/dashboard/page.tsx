@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { markInternalTraffic } from "@/lib/internal-traffic";
@@ -15,7 +15,16 @@ import ExpensesPage from "./_pages/ExpensesPage";
 import B2BPage from "./_pages/B2BPage";
 import UsersPage from "./_pages/UsersPage";
 import SettingsPage from "./_pages/SettingsPage";
+import StockPage from "./_pages/StockPage";
+import CustomersPage from "./_pages/CustomersPage";
+import ReportsPage from "./_pages/ReportsPage";
+import ActivityPage from "./_pages/ActivityPage";
 import { SeasonContext, type Season, type SeasonState } from "./_data/season";
+import { PulseContext, type PulseState } from "./_data/pulse";
+import type { Pulse } from "./_data/types";
+
+/** How often to check for new orders while the dashboard is on screen. */
+const PULSE_MS = 60_000;
 
 export default function Dashboard() {
   const router = useRouter();
@@ -27,6 +36,10 @@ export default function Dashboard() {
   const [isOwner, setIsOwner] = useState(false);
   const [seasons, setSeasons] = useState<Season[]>([{ number: 1, startsAt: null, endsAt: null, current: true }]);
   const [selected, setSelected] = useState(1);
+  const [pulse, setPulse] = useState<Pulse | null>(null);
+  const [tick, setTick] = useState(0);
+  // The newest order and enquiry seen so far, to notice new ones.
+  const seen = useRef<{ order?: string; enquiry?: string } | null>(null);
 
   const current = seasons[seasons.length - 1].number;
 
@@ -74,10 +87,44 @@ export default function Dashboard() {
     [seasons, current, selected, isOwner, loadSeasons],
   );
 
-  const showToast = (message: string) => {
+  const showToast = useCallback((message: string) => {
     setToast({ visible: true, message });
     setTimeout(() => setToast({ visible: false, message: "" }), 2400);
-  };
+  }, []);
+
+  // What needs attention, checked about once a minute, only while the tab is
+  // visible (a hidden tab would keep Render and Neon awake for nothing). A
+  // new order or enquiry gets a toast, and `tick` makes the lists refetch.
+  useEffect(() => {
+    if (!authReady) return;
+    let live = true;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await apiFetch("/dashboard/pulse").catch(() => null);
+      if (!live || !res?.ok) return;
+      const p: Pulse = await res.json();
+      const prev = seen.current;
+      const newOrder = !!prev && !!p.latestOrder && p.latestOrder.id !== prev.order;
+      const newEnquiry = !!prev && !!p.latestEnquiry && p.latestEnquiry.id !== prev.enquiry;
+      seen.current = { order: p.latestOrder?.id, enquiry: p.latestEnquiry?.id };
+      setPulse(p);
+      if (newOrder || newEnquiry) {
+        setTick((t) => t + 1);
+        showToast(newOrder ? `New order from ${p.latestOrder!.customer}` : `New enquiry from ${p.latestEnquiry!.name}`);
+      }
+    };
+    void check();
+    const timer = setInterval(check, PULSE_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [authReady, showToast]);
+
+  const pulseState = useMemo<PulseState>(() => ({ pulse, tick }), [pulse, tick]);
+
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -94,12 +141,14 @@ export default function Dashboard() {
 
   return (
     <SeasonContext.Provider value={season}>
+    <PulseContext.Provider value={pulseState}>
     <AdminShell
       activeTab={activeTab}
       onTabChange={setActiveTab}
       adminName={adminName}
       roleLabel={isOwner ? "Owner" : "Staff"}
       onLogout={() => setLogoutOpen(true)}
+      pulse={pulse}
     >
       {selected !== current && (
         <div className="mb-5 rounded-2xl border border-[#E8A857]/40 bg-[#E8A857]/10 px-4 py-3 text-sm text-[#5A3B22] flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -123,6 +172,10 @@ export default function Dashboard() {
         {activeTab === "b2b" && <B2BPage onToast={showToast} />}
         {activeTab === "users" && <UsersPage />}
         {activeTab === "settings" && <SettingsPage onToast={showToast} />}
+        {activeTab === "stock" && <StockPage onToast={showToast} />}
+        {activeTab === "customers" && <CustomersPage onToast={showToast} />}
+        {activeTab === "reports" && <ReportsPage />}
+        {activeTab === "activity" && <ActivityPage />}
       </div>
       <Toast visible={toast.visible} message={toast.message} />
       <ConfirmDialog
@@ -135,6 +188,7 @@ export default function Dashboard() {
         confirmLabel="Log out"
       />
     </AdminShell>
+    </PulseContext.Provider>
     </SeasonContext.Provider>
   );
 }

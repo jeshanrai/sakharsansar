@@ -56,6 +56,19 @@ model Order {
   // Set once the order has been moved to the sales book, so it can't be
   // recorded twice.
   saleId    String?     @unique
+  // Where the order came from: WEBSITE for the storefront form, otherwise
+  // what staff picked when they entered it (src/lib/channels.ts).
+  channel      String   @default("WEBSITE")
+  // The price as quoted, kept for invoices. Null on orders placed before
+  // these were stored (Dec 2026); the notification email had them.
+  unitPrice    Float?
+  subtotal     Float?
+  discount     Float?
+  discountCode String?
+  // Delivery charged on top. Null when not set (website orders quote it on
+  // the call), 0 when free.
+  deliveryFee  Float?
+  freeDelivery Boolean?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -100,8 +113,16 @@ model Sale {
   paymentMethod PaymentMethod
   description   String?
   date          DateTime      @default(now())
+  // Where the sale came from (src/lib/channels.ts). Null on older sales.
+  channel       String?
+  // The B2B shop this sale was to, if any: the shop's ledger reads from here.
+  b2bClientId   String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+
+  b2bClient   B2BClient?         @relation(fields: [b2bClientId], references: [id], onDelete: SetNull)
+  // Money received later against a CREDIT sale.
+  collections CreditCollection[]
 
   // Audit fields
   createdBy   String?
@@ -112,6 +133,8 @@ model Sale {
   createdByAdmin Admin? @relation("SaleCreatedBy", fields: [createdBy], references: [id])
   updatedByAdmin Admin? @relation("SaleUpdatedBy", fields: [updatedBy], references: [id])
   deletedByAdmin Admin? @relation("SaleDeletedBy", fields: [deletedBy], references: [id])
+
+  @@index([b2bClientId])
 }
 
 model Enquiry {
@@ -156,6 +179,8 @@ model B2BClient {
   createdByAdmin Admin? @relation("B2BCreatedBy", fields: [createdBy], references: [id])
   updatedByAdmin Admin? @relation("B2BUpdatedBy", fields: [updatedBy], references: [id])
   deletedByAdmin Admin? @relation("B2BDeletedBy", fields: [deletedBy], references: [id])
+
+  sales Sale[]
 }
 
 enum B2BType {
@@ -215,4 +240,72 @@ model Setting {
   value     String
   updatedAt DateTime @updatedAt
   updatedBy String?
+}
+
+// A payment received against a CREDIT sale. A sale's balance is its amount
+// less these. One payment from a shop can be spread over several of its
+// sales, oldest first; those rows share a batchId so the ledger shows it as
+// one payment.
+model CreditCollection {
+  id        String        @id @default(cuid())
+  saleId    String
+  amount    Float
+  // CASH or ONLINE: where the money went.
+  method    PaymentMethod
+  date      DateTime      @default(now())
+  note      String?
+  batchId   String?
+  createdAt DateTime      @default(now())
+
+  createdBy String?
+  deletedAt DateTime?
+  deletedBy String?
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@index([date])
+  @@index([batchId])
+}
+
+// Stock coming in or being corrected, in packs (the unit sales are counted
+// in). Stock on hand is these entries less the sales of that product since
+// its first entry. See lib/stock.ts.
+model StockEntry {
+  id        String   @id @default(cuid())
+  product   String
+  // + for packs made or received, − for damaged, given away or a recount.
+  quantity  Int
+  // PRODUCED or ADJUSTED
+  kind      String
+  note      String?
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  createdBy String?
+  deletedAt DateTime?
+  deletedBy String?
+
+  @@index([product])
+}
+
+// Who changed what, for the Activity page. Written by lib/audit.ts after
+// each change; never read back by the routes themselves.
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  adminId  String?
+  // order, sale, expense, b2b, enquiry, stock, collection, settings, team, year
+  entity   String
+  entityId String?
+  // create, update, delete, status, payment, …
+  action   String
+  // One readable line: "Sale to Ram · Rs. 900 · 2 × Sakhar Block".
+  summary  String
+  // { field: [before, after] } for updates.
+  changes  Json?
+
+  @@index([at])
+  @@index([entity, entityId])
+  @@index([adminId])
 }

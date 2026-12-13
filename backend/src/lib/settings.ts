@@ -95,3 +95,41 @@ export async function setNotificationEvents(input: Partial<Record<string, unknow
   });
   return next;
 }
+
+// ── What invoices print about the business ────────────────────────────
+// Name, address and phone come from the website's src/lib/site.ts. These are
+// the extras only the owner knows: a PAN or VAT number (printed only if set)
+// and a line for the foot of every invoice. Empty until someone saves them.
+const BUSINESS_KEY = "businessDetails";
+
+export type BusinessDetails = { pan: string; invoiceNote: string };
+const NO_DETAILS: BusinessDetails = { pan: "", invoiceNote: "" };
+
+export async function getBusinessDetails(): Promise<BusinessDetails> {
+  try {
+    const row = await prisma.setting.findUnique({ where: { key: BUSINESS_KEY } });
+    if (!row) return { ...NO_DETAILS };
+    const parsed = JSON.parse(row.value) as Partial<Record<keyof BusinessDetails, unknown>>;
+    return {
+      pan: typeof parsed.pan === "string" ? parsed.pan : "",
+      invoiceNote: typeof parsed.invoiceNote === "string" ? parsed.invoiceNote : "",
+    };
+  } catch (err) {
+    console.error("⚠ Could not read business details:");
+    console.error(err instanceof Error ? err.message : err);
+    return { ...NO_DETAILS };
+  }
+}
+
+export async function setBusinessDetails(input: Record<string, unknown>, adminId?: string): Promise<BusinessDetails> {
+  const next = await getBusinessDetails();
+  if (typeof input.pan === "string") next.pan = input.pan.trim().slice(0, 40);
+  if (typeof input.invoiceNote === "string") next.invoiceNote = input.invoiceNote.trim().slice(0, 300);
+  const value = JSON.stringify(next);
+  await prisma.setting.upsert({
+    where: { key: BUSINESS_KEY },
+    create: { key: BUSINESS_KEY, value, updatedBy: adminId },
+    update: { value, updatedBy: adminId },
+  });
+  return next;
+}

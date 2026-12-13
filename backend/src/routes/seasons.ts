@@ -10,6 +10,7 @@ import {
   reopenPreviousSeason,
   type Season,
 } from "../lib/seasons";
+import { audit } from "../lib/audit";
 
 const router = Router();
 router.use(requireAuth);
@@ -72,6 +73,7 @@ router.post("/close", async (req: AuthRequest, res: Response): Promise<void> => 
   }
   try {
     const seasons = await closeCurrentSeason(req.adminId);
+    audit({ adminId: req.adminId, entity: "year", entityId: String(next), action: "close", summary: `Year ${next - 1} closed; Year ${next} started` });
     res.json({ seasons, current: currentSeason(seasons).number });
   } catch (err) {
     console.error(err);
@@ -98,6 +100,7 @@ router.post("/reopen", async (req: AuthRequest, res: Response): Promise<void> =>
     return;
   }
   const seasons = await reopenPreviousSeason(req.adminId);
+  audit({ adminId: req.adminId, entity: "year", entityId: String(current), action: "reopen", summary: `Year ${current} removed; Year ${current - 1} reopened` });
   res.json({ seasons, current: currentSeason(seasons).number });
 });
 

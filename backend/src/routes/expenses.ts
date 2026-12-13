@@ -5,6 +5,7 @@ import { requireAuth, AuthRequest } from "../middleware/auth";
 import { seasonFromQuery, rangeOf } from "../lib/seasons";
 import { closedYearRefusal } from "../lib/owner";
 import { recordDate } from "../lib/dates";
+import { audit, rs } from "../lib/audit";
 
 const router = Router();
 
@@ -71,6 +72,13 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
       createdBy: req.adminId,
     },
   });
+  audit({
+    adminId: req.adminId,
+    entity: "expense",
+    entityId: expense.id,
+    action: "create",
+    summary: `Expense recorded · ${expense.title} · ${rs(expense.amount)} (${expense.category})`,
+  });
 
   // Notify the shop inbox. Fire-and-forget: the mailer never throws.
   void prisma.admin
@@ -91,7 +99,10 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
 // DELETE /api/expenses/:id — soft delete
 router.delete("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const existing = await prisma.expense.findFirst({ where: { id, deletedAt: null }, select: { date: true } });
+  const existing = await prisma.expense.findFirst({
+    where: { id, deletedAt: null },
+    select: { date: true, title: true, amount: true, category: true },
+  });
   if (!existing) {
     res.status(404).json({ error: "Expense not found" });
     return;
@@ -104,6 +115,13 @@ router.delete("/:id", async (req: AuthRequest, res: Response): Promise<void> => 
   await prisma.expense.update({
     where: { id },
     data: { deletedAt: new Date(), deletedBy: req.adminId },
+  });
+  audit({
+    adminId: req.adminId,
+    entity: "expense",
+    entityId: id,
+    action: "delete",
+    summary: `Expense deleted · ${existing.title} · ${rs(existing.amount)} (${existing.category})`,
   });
   res.json({ success: true });
 });

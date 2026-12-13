@@ -5,6 +5,7 @@ import { Mail, X, Send, AlertCircle, CheckCircle2, Plus, ShoppingBag, MessageSqu
 import { apiFetch } from "@/lib/api";
 import { Card, SectionHeading, Button } from "../_components/primitives";
 import YearsPanel from "../_components/YearsPanel";
+import InvoicePanel from "../_components/InvoicePanel";
 
 type NotifyEvent = "order" | "enquiry" | "sale" | "expense";
 type NotifyEvents = Record<NotifyEvent, boolean>;
@@ -112,6 +113,10 @@ export default function SettingsPage({ onToast }: { onToast: (msg: string) => vo
   return (
     <div className="space-y-6">
       <YearsPanel onToast={onToast} />
+
+      <div className="h-px bg-[#1A1410]/8 my-2" />
+
+      <InvoicePanel onToast={onToast} />
 
       <div className="h-px bg-[#1A1410]/8 my-2" />
 

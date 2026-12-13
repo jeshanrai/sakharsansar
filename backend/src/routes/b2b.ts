@@ -1,7 +1,12 @@
 import { Router, Response } from "express";
+import { randomUUID } from "node:crypto";
 import prisma from "../lib/prisma";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { B2BType, Prisma } from "@prisma/client";
+import { audit, diff, rs } from "../lib/audit";
+import { collectedBySale, owedOn, amountFrom } from "../lib/credit";
+import { recordDate } from "../lib/dates";
+import { closedYearRefusal } from "../lib/owner";
 
 const router = Router();
 
@@ -17,6 +22,11 @@ const VALID_TYPES = new Set<B2BType>([
   B2BType.OTHER,
 ]);
 
+const CLIENT_FIELDS = ["shopName", "contactPerson", "phone", "altPhone", "email", "type", "address", "mapUrl", "notes"] as const;
+
+/** A shop that bought before but nothing in this many days is "quiet". */
+const QUIET_DAYS = 30;
+
 // Trim a string field, returning null when empty so optional fields stay clean.
 const clean = (v: unknown): string | null => {
   if (typeof v !== "string") return null;
@@ -24,10 +34,54 @@ const clean = (v: unknown): string | null => {
   return t.length ? t : null;
 };
 
-// GET /api/b2b — list with search + type filter + pagination, plus directory-wide KPI stats
+type ShopTotals = { totalSales: number; salesCount: number; owed: number; lastSaleAt: Date | null };
+
+/**
+ * Lifetime totals per shop: what they bought, what they still owe, when they
+ * last bought. All years: a debt doesn't end with the business year.
+ */
+async function shopTotals(ids?: string[]): Promise<Map<string, ShopTotals>> {
+  const shopFilter: Prisma.SaleWhereInput = ids ? { b2bClientId: { in: ids } } : { b2bClientId: { not: null } };
+  const [grouped, credit] = await Promise.all([
+    prisma.sale.groupBy({
+      by: ["b2bClientId"],
+      where: { ...shopFilter, deletedAt: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+      _max: { date: true },
+    }),
+    prisma.sale.findMany({
+      where: { ...shopFilter, deletedAt: null, paymentMethod: "CREDIT" },
+      select: { id: true, amount: true, paymentMethod: true, b2bClientId: true },
+    }),
+  ]);
+  const collected = await collectedBySale(credit.map((s) => s.id));
+  const out = new Map<string, ShopTotals>();
+  for (const g of grouped) {
+    if (!g.b2bClientId) continue;
+    out.set(g.b2bClientId, {
+      totalSales: g._sum.amount || 0,
+      salesCount: g._count._all,
+      owed: 0,
+      lastSaleAt: g._max.date,
+    });
+  }
+  for (const s of credit) {
+    const t = s.b2bClientId ? out.get(s.b2bClientId) : undefined;
+    if (t) t.owed += owedOn(s, collected.get(s.id) || 0);
+  }
+  return out;
+}
+
+const EMPTY: ShopTotals = { totalSales: 0, salesCount: 0, owed: 0, lastSaleAt: null };
+
+// GET /api/b2b — the directory, with each shop's totals.
+// Query: type, search, view = all | owing | quiet, sort = recent | owed | lastSale,
+// page, limit. The KPI stats cover the whole directory, whatever the filter.
 router.get("/", async (req: AuthRequest, res: Response): Promise<void> => {
-  const { type, search, page = "1", limit = "20" } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
+  const { type, search, view = "all", sort = "recent", page = "1", limit = "20" } = req.query;
+  const take = Math.min(Math.max(Number(limit) || 20, 1), 500);
+  const pageNo = Math.max(Number(page) || 1, 1);
 
   const where: Prisma.B2BClientWhereInput = { deletedAt: null };
   if (type && VALID_TYPES.has(type as B2BType)) {
@@ -43,27 +97,197 @@ router.get("/", async (req: AuthRequest, res: Response): Promise<void> => {
     ];
   }
 
-  // KPI cards reflect the whole directory, independent of the current filter/page.
-  const statsWhere: Prisma.B2BClientWhereInput = { deletedAt: null };
-
-  const [clients, total, totalAll, retailers, wholesale, pinned] = await Promise.all([
-    prisma.b2BClient.findMany({ where, orderBy: { createdAt: "desc" }, skip, take: Number(limit) }),
-    prisma.b2BClient.count({ where }),
-    prisma.b2BClient.count({ where: statsWhere }),
-    prisma.b2BClient.count({ where: { ...statsWhere, type: B2BType.RETAILER } }),
-    prisma.b2BClient.count({
-      where: { ...statsWhere, type: { in: [B2BType.WHOLESALER, B2BType.DISTRIBUTOR] } },
-    }),
-    prisma.b2BClient.count({ where: { ...statsWhere, NOT: { mapUrl: null } } }),
+  // The directory is small (tens to a few hundred shops), so the filters
+  // that depend on sales are applied here rather than in SQL.
+  const [all, totals] = await Promise.all([
+    prisma.b2BClient.findMany({ where, orderBy: { createdAt: "desc" } }),
+    shopTotals(),
   ]);
+  const quietBefore = Date.now() - QUIET_DAYS * 86_400_000;
+  const isQuiet = (t: ShopTotals) => t.salesCount > 0 && !!t.lastSaleAt && t.lastSaleAt.getTime() < quietBefore;
+
+  let rows = all.map((c) => ({ ...c, ...(totals.get(c.id) ?? EMPTY) }));
+  if (view === "owing") rows = rows.filter((r) => r.owed > 0);
+  if (view === "quiet") rows = rows.filter(isQuiet);
+  if (sort === "owed") rows.sort((a, b) => b.owed - a.owed);
+  if (sort === "lastSale") {
+    // Longest since they last bought first; never bought goes last.
+    rows.sort((a, b) => (a.lastSaleAt?.getTime() ?? Infinity) - (b.lastSaleAt?.getTime() ?? Infinity));
+  }
+
+  const directory = await prisma.b2BClient.findMany({ where: { deletedAt: null }, select: { id: true, type: true, mapUrl: true } });
+  const dirTotals = directory.map((c) => totals.get(c.id) ?? EMPTY);
 
   res.json({
-    clients,
-    total,
-    page: Number(page),
-    totalPages: Math.ceil(total / Number(limit)),
-    stats: { total: totalAll, retailers, wholesale, pinned },
+    clients: rows.slice((pageNo - 1) * take, pageNo * take),
+    total: rows.length,
+    page: pageNo,
+    totalPages: Math.max(1, Math.ceil(rows.length / take)),
+    stats: {
+      total: directory.length,
+      retailers: directory.filter((c) => c.type === "RETAILER").length,
+      wholesale: directory.filter((c) => c.type === "WHOLESALER" || c.type === "DISTRIBUTOR").length,
+      pinned: directory.filter((c) => c.mapUrl).length,
+      owedTotal: dirTotals.reduce((s, t) => s + t.owed, 0),
+      owing: dirTotals.filter((t) => t.owed > 0).length,
+      quiet: dirTotals.filter(isQuiet).length,
+      quietDays: QUIET_DAYS,
+    },
   });
+});
+
+// GET /api/b2b/options — every shop, for the "sold to" picker on a sale.
+router.get("/options", async (_req: AuthRequest, res: Response): Promise<void> => {
+  const shops = await prisma.b2BClient.findMany({
+    where: { deletedAt: null },
+    orderBy: { shopName: "asc" },
+    select: { id: true, shopName: true, phone: true, address: true, contactPerson: true },
+  });
+  res.json(shops);
+});
+
+// GET /api/b2b/:id/ledger — every sale to the shop and every payment from
+// it, oldest first, with the running balance. All years.
+router.get("/:id/ledger", async (req: AuthRequest, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const client = await prisma.b2BClient.findFirst({ where: { id, deletedAt: null } });
+  if (!client) {
+    res.status(404).json({ error: "Shop not found" });
+    return;
+  }
+  const sales = await prisma.sale.findMany({
+    where: { b2bClientId: id, deletedAt: null },
+    orderBy: { date: "asc" },
+    include: { collections: { where: { deletedAt: null }, orderBy: { date: "asc" } } },
+  });
+
+  type Entry = {
+    kind: "sale" | "payment";
+    date: Date;
+    id: string;
+    details: string;
+    method: string;
+    /** What was bought. */
+    charge: number;
+    /** What was paid, at the sale or later. */
+    paid: number;
+    balance: number;
+    collectionIds?: string[];
+  };
+  const entries: Omit<Entry, "balance">[] = [];
+  const payments = new Map<string, Omit<Entry, "balance">>();
+  for (const s of sales) {
+    entries.push({
+      kind: "sale",
+      date: s.date,
+      id: s.id,
+      details: `${s.quantity} × ${s.product}${s.description ? ` · ${s.description}` : ""}`,
+      method: s.paymentMethod,
+      charge: s.amount,
+      paid: s.paymentMethod === "CREDIT" ? 0 : s.amount,
+    });
+    for (const c of s.collections) {
+      // One payment spread over several sales shares a batchId: show it once.
+      const key = c.batchId ?? c.id;
+      const p = payments.get(key);
+      if (p) {
+        p.paid += c.amount;
+        p.collectionIds!.push(c.id);
+      } else {
+        payments.set(key, {
+          kind: "payment",
+          date: c.date,
+          id: key,
+          details: `Payment received${c.note ? ` · ${c.note}` : ""}`,
+          method: c.method,
+          charge: 0,
+          paid: c.amount,
+          collectionIds: [c.id],
+        });
+      }
+    }
+  }
+  entries.push(...payments.values());
+  // Oldest first; on the same instant, the sale before the payment for it.
+  entries.sort((a, b) => a.date.getTime() - b.date.getTime() || (a.kind === "sale" ? -1 : 1));
+
+  let balance = 0;
+  const ledger: Entry[] = entries.map((e) => {
+    balance = Math.round((balance + e.charge - e.paid) * 100) / 100;
+    return { ...e, balance };
+  });
+  const totalSales = ledger.reduce((s, e) => s + e.charge, 0);
+  const totalPaid = ledger.reduce((s, e) => s + e.paid, 0);
+
+  res.json({ client, entries: ledger, totals: { totalSales, totalPaid, owed: balance, salesCount: sales.length } });
+});
+
+// POST /api/b2b/:id/payment — money received from a shop against what it
+// owes. Body { amount, method: CASH | ONLINE, date?, note? }. Paid off
+// against its credit sales oldest first; refused if more than it owes.
+router.post("/:id/payment", async (req: AuthRequest, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const { amount, method, date, note } = req.body ?? {};
+
+  const client = await prisma.b2BClient.findFirst({ where: { id, deletedAt: null }, select: { shopName: true } });
+  if (!client) {
+    res.status(404).json({ error: "Shop not found" });
+    return;
+  }
+  const value = amountFrom(amount);
+  if (value === null) {
+    res.status(400).json({ error: "Enter the amount received" });
+    return;
+  }
+  if (method !== "CASH" && method !== "ONLINE") {
+    res.status(400).json({ error: "Say whether it came in cash or online" });
+    return;
+  }
+  const when = recordDate(date);
+  const refusal = await closedYearRefusal(req.adminId, [when]);
+  if (refusal) {
+    res.status(403).json({ error: refusal });
+    return;
+  }
+
+  const credit = await prisma.sale.findMany({
+    where: { b2bClientId: id, deletedAt: null, paymentMethod: "CREDIT" },
+    orderBy: { date: "asc" },
+    select: { id: true, amount: true, paymentMethod: true },
+  });
+  const collected = await collectedBySale(credit.map((s) => s.id));
+  const open = credit.map((s) => ({ id: s.id, owed: owedOn(s, collected.get(s.id) || 0) })).filter((s) => s.owed > 0);
+  const owedTotal = Math.round(open.reduce((s, x) => s + x.owed, 0) * 100) / 100;
+  if (value > owedTotal) {
+    res.status(400).json({
+      error: owedTotal > 0 ? `${client.shopName} owes ${rs(owedTotal)}; that's the most you can record` : `${client.shopName} owes nothing`,
+    });
+    return;
+  }
+
+  const batchId = randomUUID();
+  const memo = typeof note === "string" && note.trim() ? note.trim().slice(0, 500) : null;
+  const plan: { saleId: string; amount: number }[] = [];
+  let left = value;
+  for (const s of open) {
+    if (left <= 0) break;
+    const take = Math.min(s.owed, left);
+    plan.push({ saleId: s.id, amount: Math.round(take * 100) / 100 });
+    left = Math.round((left - take) * 100) / 100;
+  }
+
+  await prisma.creditCollection.createMany({
+    data: plan.map((p) => ({ ...p, method, date: when, note: memo, batchId, createdBy: req.adminId })),
+  });
+
+  audit({
+    adminId: req.adminId,
+    entity: "collection",
+    entityId: batchId,
+    action: "create",
+    summary: `${rs(value)} received (${method.toLowerCase()}) from ${client.shopName} · ${rs(owedTotal - value)} still owed`,
+  });
+  res.status(201).json({ batchId, applied: plan, owed: Math.round((owedTotal - value) * 100) / 100 });
 });
 
 // POST /api/b2b
@@ -92,6 +316,7 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
     },
   });
 
+  audit({ adminId: req.adminId, entity: "b2b", entityId: client.id, action: "create", summary: `Shop added · ${client.shopName} (${client.address})` });
   res.status(201).json(client);
 });
 
@@ -99,6 +324,12 @@ router.post("/", async (req: AuthRequest, res: Response): Promise<void> => {
 router.patch("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
   const { shopName, contactPerson, phone, altPhone, email, type, address, mapUrl, notes } = req.body ?? {};
+
+  const existing = await prisma.b2BClient.findFirst({ where: { id, deletedAt: null } });
+  if (!existing) {
+    res.status(404).json({ error: "Shop not found" });
+    return;
+  }
 
   const data: Record<string, unknown> = { updatedBy: req.adminId };
   if (shopName !== undefined) data.shopName = String(shopName).trim();
@@ -113,16 +344,27 @@ router.patch("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
 
   const client = await prisma.b2BClient.update({ where: { id }, data });
 
+  const changes = diff(existing, client, CLIENT_FIELDS);
+  if (changes) {
+    audit({ adminId: req.adminId, entity: "b2b", entityId: id, action: "update", summary: `Shop edited · ${client.shopName}`, changes });
+  }
   res.json(client);
 });
 
-// DELETE /api/b2b/:id — soft delete
+// DELETE /api/b2b/:id — soft delete. Its sales keep pointing at it, so its
+// history still reads right in reports.
 router.delete("/:id", async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
+  const existing = await prisma.b2BClient.findFirst({ where: { id, deletedAt: null }, select: { shopName: true } });
+  if (!existing) {
+    res.status(404).json({ error: "Shop not found" });
+    return;
+  }
   await prisma.b2BClient.update({
     where: { id },
     data: { deletedAt: new Date(), deletedBy: req.adminId },
   });
+  audit({ adminId: req.adminId, entity: "b2b", entityId: id, action: "delete", summary: `Shop removed · ${existing.shopName}` });
   res.json({ success: true });
 });
 

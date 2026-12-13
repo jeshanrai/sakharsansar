@@ -21,10 +21,30 @@ import {
   Sparkles,
   Settings,
   CalendarRange,
+  Boxes,
+  Contact,
+  BarChart3,
+  History,
+  AlertTriangle,
+  QrCode,
 } from "lucide-react";
 import { useSeason } from "../_data/season";
+import type { Pulse } from "../_data/types";
 
-export type Tab = "overview" | "orders" | "enquiries" | "sales" | "delivery" | "expenses" | "b2b" | "users" | "settings";
+export type Tab =
+  | "overview"
+  | "orders"
+  | "enquiries"
+  | "sales"
+  | "customers"
+  | "delivery"
+  | "expenses"
+  | "b2b"
+  | "stock"
+  | "reports"
+  | "users"
+  | "activity"
+  | "settings";
 
 // `bottomBar: false` keeps a tab out of the phone's bottom bar, which is full;
 // it is still in the side menu behind the hamburger.
@@ -33,12 +53,22 @@ const NAV: { id: Tab; label: string; mobileLabel?: string; icon: typeof LayoutDa
   { id: "orders", label: "Orders", icon: ClipboardList, hint: "Online orders" },
   { id: "enquiries", label: "Enquiries", mobileLabel: "Inbox", icon: Inbox, hint: "Contact messages" },
   { id: "sales", label: "Sales", icon: ShoppingCart, hint: "In-store + repeat" },
+  { id: "customers", label: "Customers", icon: Contact, hint: "Everyone who bought", bottomBar: false },
   { id: "delivery", label: "Delivery", icon: Truck, hint: "Shipments on the road" },
   { id: "expenses", label: "Expenses", icon: Receipt, hint: "Cash outflow" },
   { id: "b2b", label: "B2B Shops", mobileLabel: "Shops", icon: Store, hint: "Wholesale clients" },
+  { id: "stock", label: "Stock", icon: Boxes, hint: "Packs on hand", bottomBar: false },
+  { id: "reports", label: "Reports", icon: BarChart3, hint: "Profit & loss, exports", bottomBar: false },
   { id: "users", label: "Team", icon: Users, hint: "Staff activity" },
-  { id: "settings", label: "Settings", icon: Settings, hint: "Years, order emails", bottomBar: false },
+  { id: "activity", label: "Activity", icon: History, hint: "Who changed what", bottomBar: false },
+  { id: "settings", label: "Settings", icon: Settings, hint: "Years, emails, invoices", bottomBar: false },
 ];
+
+/** Counts for the menu badges, from the pulse (see page.tsx). */
+function badgesFrom(pulse: Pulse | null): Partial<Record<Tab, number>> {
+  if (!pulse) return {};
+  return { orders: pulse.ordersNeedingAction, enquiries: pulse.newEnquiries, stock: pulse.lowStock.length };
+}
 
 interface Props {
   activeTab: Tab;
@@ -46,11 +76,14 @@ interface Props {
   adminName: string;
   roleLabel: string;
   onLogout?: () => void;
+  pulse?: Pulse | null;
   children: React.ReactNode;
 }
 
-export default function AdminShell({ activeTab, onTabChange, adminName, roleLabel, onLogout, children }: Props) {
+export default function AdminShell({ activeTab, onTabChange, adminName, roleLabel, onLogout, pulse = null, children }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const badges = badgesFrom(pulse);
   const [search, setSearch] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
@@ -108,6 +141,11 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
                 )}
                 <item.icon className={`w-[18px] h-[18px] shrink-0 ${Active ? "text-[#E8A857]" : "text-[#F5EDE0]/70 group-hover:text-[#E8A857]"}`} />
                 <span className="flex-1 text-left tracking-[0.005em]">{item.label}</span>
+                {!!badges[item.id] && (
+                  <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#C4623E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {badges[item.id]}
+                  </span>
+                )}
                 <ChevronRight className={`w-3.5 h-3.5 transition-all ${Active ? "opacity-100 text-[#E8A857]" : "opacity-0 group-hover:opacity-60 group-hover:text-[#F5EDE0]"}`} />
               </button>
             );
@@ -186,6 +224,11 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
                         <p className={Active ? "font-semibold" : "font-medium"}>{item.label}</p>
                         <p className="text-[11px] text-[#F5EDE0]/55 font-medium">{item.hint}</p>
                       </div>
+                      {!!badges[item.id] && (
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#C4623E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                          {badges[item.id]}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -248,10 +291,15 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
 
             <YearPicker />
 
-            <button className="relative h-10 w-10 rounded-xl bg-white border border-[#1A1410]/8 flex items-center justify-center shadow-sm hover:border-[#B8763E]/30 transition-colors">
-              <Bell className="w-4 h-4 text-[#1A1410]/70" />
-              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#C4623E] ring-2 ring-white" />
-            </button>
+            <BellMenu
+              pulse={pulse}
+              open={bellOpen}
+              onOpenChange={setBellOpen}
+              onGo={(t) => {
+                setBellOpen(false);
+                onTabChange(t);
+              }}
+            />
 
             <div className="hidden sm:flex h-10 px-3 items-center gap-2.5 rounded-xl bg-white border border-[#1A1410]/8 shadow-sm">
               <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[#E8A857] to-[#B8763E] flex items-center justify-center text-white text-xs font-semibold">
@@ -297,6 +345,7 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
                   />
                 )}
                 <item.icon className={`w-[17px] h-[17px] relative z-10 shrink-0 ${Active ? "text-white" : "text-[#F5EDE0]/70"}`} />
+                {!!badges[item.id] && <span className="absolute top-1.5 right-[calc(50%-14px)] z-10 h-2 w-2 rounded-full bg-[#E8A857] ring-2 ring-[#1A1410]" />}
                 <span className={`text-[9.5px] leading-none relative z-10 font-semibold tracking-tight ${Active ? "text-white" : "text-[#F5EDE0]/70"}`}>
                   {item.mobileLabel ?? item.label}
                 </span>
@@ -305,6 +354,69 @@ export default function AdminShell({ activeTab, onTabChange, adminName, roleLabe
           })}
         </div>
       </nav>
+    </div>
+  );
+}
+
+/** What needs attention, from the pulse; each line opens its page. */
+function BellMenu({
+  pulse,
+  open,
+  onOpenChange,
+  onGo,
+}: {
+  pulse: Pulse | null;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onGo: (t: Tab) => void;
+}) {
+  const items: { tab: Tab; icon: typeof Bell; text: string }[] = [];
+  if (pulse) {
+    if (pulse.pendingOrders) items.push({ tab: "orders", icon: ClipboardList, text: `${pulse.pendingOrders} order${pulse.pendingOrders === 1 ? "" : "s"} waiting to be confirmed` });
+    if (pulse.paymentsToVerify) items.push({ tab: "orders", icon: QrCode, text: `${pulse.paymentsToVerify} Fonepay payment${pulse.paymentsToVerify === 1 ? "" : "s"} to check` });
+    if (pulse.newEnquiries) items.push({ tab: "enquiries", icon: Inbox, text: `${pulse.newEnquiries} new enquir${pulse.newEnquiries === 1 ? "y" : "ies"}` });
+    for (const s of pulse.lowStock) items.push({ tab: "stock", icon: AlertTriangle, text: `${s.product}: ${s.available} left` });
+  }
+  return (
+    <div className="relative">
+      <button
+        onClick={() => onOpenChange(!open)}
+        aria-label={items.length ? `${items.length} things need attention` : "Nothing needs attention"}
+        className="relative h-10 w-10 rounded-xl bg-white border border-[#1A1410]/8 flex items-center justify-center shadow-sm hover:border-[#B8763E]/30 transition-colors"
+      >
+        <Bell className="w-4 h-4 text-[#1A1410]/70" />
+        {items.length > 0 && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#C4623E] ring-2 ring-white" />}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="absolute right-0 top-12 z-50 w-72 rounded-2xl bg-white border border-[#1A1410]/8 shadow-xl p-2"
+            >
+              <p className="px-3 pt-2 pb-1.5 text-[11px] tracking-[0.16em] uppercase text-[#B8763E] font-medium">Needs attention</p>
+              {items.length === 0 ? (
+                <p className="px-3 pb-3 text-sm text-[#1A1410]/50">All clear.</p>
+              ) : (
+                items.map((it, i) => (
+                  <button
+                    key={i}
+                    onClick={() => onGo(it.tab)}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm text-[#1A1410] hover:bg-[#FAF6EE] transition-colors"
+                  >
+                    <it.icon className="w-4 h-4 text-[#C4623E] shrink-0" />
+                    <span className="flex-1">{it.text}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#1A1410]/30" />
+                  </button>
+                ))
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

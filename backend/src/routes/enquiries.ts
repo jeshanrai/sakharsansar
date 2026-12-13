@@ -3,6 +3,7 @@ import prisma from "../lib/prisma";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { sendEnquiryNotification } from "../lib/mailer";
 import { EnquiryStatus, EnquiryType, Prisma } from "@prisma/client";
+import { audit } from "../lib/audit";
 
 const router = Router();
 
@@ -95,10 +96,25 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res: Response): Promi
     return;
   }
 
+  const before = await prisma.enquiry.findFirst({ where: { id, deletedAt: null }, select: { status: true } });
+  if (!before) {
+    res.status(404).json({ error: "Enquiry not found" });
+    return;
+  }
   const enquiry = await prisma.enquiry.update({
     where: { id },
     data: { status: status as EnquiryStatus, updatedBy: req.adminId },
   });
+  if (before.status !== enquiry.status) {
+    audit({
+      adminId: req.adminId,
+      entity: "enquiry",
+      entityId: id,
+      action: "status",
+      summary: `Enquiry from ${enquiry.name} marked ${enquiry.status.toLowerCase()}`,
+      changes: { status: [before.status, enquiry.status] },
+    });
+  }
 
   res.json(enquiry);
 });
@@ -106,10 +122,16 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res: Response): Promi
 // DELETE /api/enquiries/:id — soft delete
 router.delete("/:id", requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
+  const existing = await prisma.enquiry.findFirst({ where: { id, deletedAt: null }, select: { name: true } });
+  if (!existing) {
+    res.status(404).json({ error: "Enquiry not found" });
+    return;
+  }
   await prisma.enquiry.update({
     where: { id },
     data: { deletedAt: new Date(), deletedBy: req.adminId },
   });
+  audit({ adminId: req.adminId, entity: "enquiry", entityId: id, action: "delete", summary: `Enquiry from ${existing.name} deleted` });
   res.json({ success: true });
 });
 

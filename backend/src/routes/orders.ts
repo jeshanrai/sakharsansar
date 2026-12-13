@@ -4,6 +4,8 @@ import { requireAuth, AuthRequest } from "../middleware/auth";
 import { sendOrderNotification, sendCustomerUpdate, type CustomerUpdate } from "../lib/mailer";
 import { seasonFromQuery, rangeOf } from "../lib/seasons";
 import { closedYearRefusal } from "../lib/owner";
+import { audit, rs } from "../lib/audit";
+import { channelLabel, isChannel } from "../lib/channels";
 
 import { OrderStatus, PaymentMethod, type Order } from "@prisma/client";
 
@@ -95,13 +97,18 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
       paymentStatus: method === "FONEPAY" ? "PENDING" : "NOT_REQUIRED",
       paymentRef: ref || null,
       paymentProof: proof,
+      // Kept so an invoice can show the price as quoted.
+      channel: "WEBSITE",
+      unitPrice: money(unitPrice) || null,
+      subtotal: money(subtotal) || null,
+      discount: money(discount) || null,
+      discountCode: discountCode ? String(discountCode).slice(0, 40) : null,
+      freeDelivery: freeDelivery === true,
     },
   });
 
   // Notify the shop inbox. Fire-and-forget: the mailer never throws, so a mail
-  // hiccup can't fail the order the customer just placed. The discount and
-  // delivery terms are not stored on the order (no column for them yet), so the
-  // email is where the shop sees what the customer was quoted.
+  // hiccup can't fail the order the customer just placed.
   void sendOrderNotification({
     id: order.id,
     createdAt: order.createdAt,
@@ -129,6 +136,84 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
   // Don't echo the screenshot back to the browser that just sent it.
   const { paymentProof: _proof, ...publicOrder } = order;
   res.status(201).json(publicOrder);
+});
+
+// POST /api/orders/manual — protected. An order taken by phone, WhatsApp, in
+// person or on another channel, entered by staff. Priced here, not by the
+// storefront: subtotal = unit price × quantity, less any discount, plus any
+// delivery fee. The customer is emailed if an address is given; the shop
+// inbox is not, since a team member entered it.
+router.post("/manual", requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const {
+    customer, phone, address, email, product, quantity, unitPrice, discount, deliveryFee, channel, paymentMethod,
+  } = req.body ?? {};
+
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const name = text(customer, 200);
+  const tel = text(phone, 40);
+  const where = text(address, 1000);
+  const item = text(product, 200);
+  if (!name || !tel || !where || !item) {
+    res.status(400).json({ error: "Customer, phone, address and product are required" });
+    return;
+  }
+  const qty = Math.trunc(Number(quantity));
+  if (!Number.isFinite(qty) || qty < 1 || qty > 9999) {
+    res.status(400).json({ error: "Quantity must be between 1 and 9,999" });
+    return;
+  }
+  const num = (v: unknown) => {
+    const n = Math.round(Number(v || 0) * 100) / 100;
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
+  const unit = num(unitPrice);
+  const off = num(discount);
+  const fee = deliveryFee === "" || deliveryFee === null || deliveryFee === undefined ? null : num(deliveryFee);
+  if (Number.isNaN(unit) || Number.isNaN(off) || (fee !== null && Number.isNaN(fee))) {
+    res.status(400).json({ error: "Prices must be numbers of 0 or more" });
+    return;
+  }
+  const subtotal = Math.round(unit * qty * 100) / 100;
+  if (off > subtotal) {
+    res.status(400).json({ error: "The discount is more than the order" });
+    return;
+  }
+  const amount = subtotal - off + (fee ?? 0);
+  const ch = isChannel(channel) && channel !== "WEBSITE" ? channel : "PHONE";
+  const method = paymentMethod === "FONEPAY" ? "FONEPAY" : "COD";
+  const cleanEmail = typeof email === "string" && EMAIL.test(email.trim()) ? email.trim().slice(0, 200) : null;
+
+  const order = await prisma.order.create({
+    data: {
+      customer: name,
+      phone: tel,
+      address: where,
+      product: item,
+      quantity: qty,
+      amount,
+      email: cleanEmail,
+      paymentMethod: method,
+      paymentStatus: method === "FONEPAY" ? "PENDING" : "NOT_REQUIRED",
+      channel: ch,
+      unitPrice: unit || null,
+      subtotal: subtotal || null,
+      discount: off || null,
+      deliveryFee: fee,
+      freeDelivery: fee === 0,
+      createdBy: req.adminId,
+    },
+    omit: { paymentProof: true },
+  });
+
+  notifyCustomer("placed", order as Order);
+  audit({
+    adminId: req.adminId,
+    entity: "order",
+    entityId: order.id,
+    action: "create",
+    summary: `Order #${order.id.slice(-6).toUpperCase()} for ${order.customer} · ${order.quantity} × ${order.product} · ${rs(order.amount)} (${channelLabel(ch)})`,
+  });
+  res.status(201).json(order);
 });
 
 // GET /api/orders — protected (dashboard)
@@ -182,7 +267,7 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res: Response): Promi
     res.status(400).json({ error: "Invalid status" });
     return;
   }
-  const before = await prisma.order.findFirst({ where: { id, deletedAt: null }, select: { status: true } });
+  const before = await prisma.order.findFirst({ where: { id, deletedAt: null }, select: { status: true, customer: true } });
   if (!before) {
     res.status(404).json({ error: "Order not found" });
     return;
@@ -200,6 +285,14 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res: Response): Promi
     if (order.status === "SHIPPED") notifyCustomer("shipped", order as Order);
     else if (order.status === "DELIVERED") notifyCustomer("delivered", order as Order);
     else if (order.status === "CONFIRMED" && order.paymentMethod === "COD") notifyCustomer("confirmed", order as Order);
+    audit({
+      adminId: req.adminId,
+      entity: "order",
+      entityId: id,
+      action: "status",
+      summary: `Order #${id.slice(-6).toUpperCase()} (${before.customer}) marked ${order.status.toLowerCase()}`,
+      changes: { status: [before.status, order.status] },
+    });
   }
 
   res.json(order);
@@ -256,6 +349,14 @@ router.patch("/:id/payment", requireAuth, async (req: AuthRequest, res: Response
 
   if (existing.paymentStatus !== order.paymentStatus) {
     notifyCustomer(verify ? "payment_verified" : "payment_rejected", order as Order);
+    audit({
+      adminId: req.adminId,
+      entity: "order",
+      entityId: id,
+      action: "payment",
+      summary: `Fonepay payment ${verify ? "verified" : "marked not received"} on order #${id.slice(-6).toUpperCase()} (${existing.customer}, ${rs(existing.amount)})`,
+      changes: { paymentStatus: [existing.paymentStatus, order.paymentStatus] },
+    });
   }
   res.json(order);
 });
@@ -308,6 +409,7 @@ router.post("/:id/sale", requireAuth, async (req: AuthRequest, res: Response): P
           paymentMethod: paymentMethod as PaymentMethod,
           description: `From order #${order.id.slice(-6).toUpperCase()} · ${order.address}`.slice(0, 1000),
           date,
+          channel: order.channel,
           createdBy: req.adminId,
         },
       });
@@ -318,6 +420,13 @@ router.post("/:id/sale", requireAuth, async (req: AuthRequest, res: Response): P
       });
       if (linked.count === 0) throw new Error("ALREADY_MOVED");
       return created;
+    });
+    audit({
+      adminId: req.adminId,
+      entity: "sale",
+      entityId: sale.id,
+      action: "create",
+      summary: `Order #${id.slice(-6).toUpperCase()} moved to sales · ${sale.customer} · ${rs(sale.amount)} ${sale.paymentMethod.toLowerCase()}`,
     });
     res.status(201).json(sale);
   } catch (e) {
@@ -332,7 +441,10 @@ router.post("/:id/sale", requireAuth, async (req: AuthRequest, res: Response): P
 // DELETE /api/orders/:id — soft delete
 router.delete("/:id", requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const existing = await prisma.order.findFirst({ where: { id, deletedAt: null }, select: { createdAt: true } });
+  const existing = await prisma.order.findFirst({
+    where: { id, deletedAt: null },
+    select: { createdAt: true, customer: true, amount: true, product: true, quantity: true },
+  });
   if (!existing) {
     res.status(404).json({ error: "Order not found" });
     return;
@@ -345,6 +457,13 @@ router.delete("/:id", requireAuth, async (req: AuthRequest, res: Response): Prom
   await prisma.order.update({
     where: { id },
     data: { deletedAt: new Date(), deletedBy: req.adminId },
+  });
+  audit({
+    adminId: req.adminId,
+    entity: "order",
+    entityId: id,
+    action: "delete",
+    summary: `Order #${id.slice(-6).toUpperCase()} deleted · ${existing.customer} · ${existing.quantity} × ${existing.product} · ${rs(existing.amount)}`,
   });
   res.json({ success: true });
 });

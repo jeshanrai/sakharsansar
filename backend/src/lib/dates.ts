@@ -48,3 +48,32 @@ export function recordDate(input: unknown, keep?: Date | null): Date {
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? keep ?? now : parsed;
 }
+
+// ── Months and weeks in Kathmandu time ────────────────────────────────
+// The dashboard's charts bucket by the month a record falls in for someone
+// in Nepal. The server runs in UTC, where a sale at 00:30 on the 1st is still
+// in the previous month, so buckets are cut at Kathmandu midnight instead.
+
+const KTM_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
+
+/** Year and 0-based month of an instant, in Kathmandu. */
+export function kathmanduMonth(d: Date): { year: number; month: number } {
+  const k = new Date(d.getTime() + KTM_OFFSET_MS);
+  return { year: k.getUTCFullYear(), month: k.getUTCMonth() };
+}
+
+/** The instant a Kathmandu month begins. `month` may run past 0–11. */
+export function kathmanduMonthStart(year: number, month: number): Date {
+  return new Date(Date.UTC(year, month, 1) - KTM_OFFSET_MS);
+}
+
+/** The instant a Kathmandu day begins, `days` days after the day of `d`. */
+export function kathmanduDayStart(d: Date, days = 0): Date {
+  const k = new Date(d.getTime() + KTM_OFFSET_MS);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + days) - KTM_OFFSET_MS);
+}
+
+/** Day of the week (0 = Sunday) of an instant, in Kathmandu. */
+export function kathmanduWeekday(d: Date): number {
+  return new Date(d.getTime() + KTM_OFFSET_MS).getUTCDay();
+}

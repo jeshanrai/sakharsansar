@@ -23,6 +23,7 @@ import {
   type EnquiryStatus,
   type EnquiryType,
 } from "../_data/types";
+import { usePulse } from "../_data/pulse";
 
 const STATUS_FILTERS: ("ALL" | EnquiryStatus)[] = ["ALL", "NEW", "READ", "REPLIED", "ARCHIVED"];
 const TYPE_FILTERS: ("ALL" | EnquiryType)[] = ["ALL", "B2C", "B2B", "GIFTING", "PARTNERSHIP", "OTHER"];
@@ -34,6 +35,8 @@ const telHref = (c: string) => `tel:${c.replace(/[^\d+]/g, "")}`;
 const waHref = (c: string) => `https://wa.me/${c.replace(/[^\d]/g, "")}`;
 
 export default function EnquiriesPage({ onToast }: { onToast: (msg: string) => void }) {
+  // Goes up when a new enquiry arrives (page.tsx); the list refetches.
+  const { tick } = usePulse();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [newCount, setNewCount] = useState(0);
@@ -65,7 +68,7 @@ export default function EnquiriesPage({ onToast }: { onToast: (msg: string) => v
 
   useEffect(() => {
     fetchEnquiries(page, status, type);
-  }, [page, status, type, fetchEnquiries]);
+  }, [page, status, type, fetchEnquiries, tick]);
 
   const updateStatus = async (id: string, next: EnquiryStatus, prev: EnquiryStatus) => {
     if (next === prev) return;

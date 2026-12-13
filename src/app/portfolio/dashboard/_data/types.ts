@@ -42,6 +42,16 @@ export interface Order {
   /** Whether a payment screenshot is stored; fetch it from /orders/:id/proof. */
   hasProof?: boolean;
   paymentVerifiedAt?: string | null;
+  /** Where it came from: WEBSITE, or what staff picked (see _data/channels.ts). */
+  channel?: string;
+  /** The price as quoted. Null on orders from before Dec 2026. */
+  unitPrice?: number | null;
+  subtotal?: number | null;
+  discount?: number | null;
+  discountCode?: string | null;
+  /** Null: not set (quoted on the call). 0: free. */
+  deliveryFee?: number | null;
+  freeDelivery?: boolean | null;
 }
 
 export type OrderPaymentMethod = "COD" | "FONEPAY";
@@ -61,6 +71,22 @@ export interface Sale {
   updatedAt?: string;
   createdByAdmin?: { name: string } | null;
   updatedByAdmin?: { name: string } | null;
+  channel?: string | null;
+  b2bClientId?: string | null;
+  b2bClient?: { id: string; shopName: string; address?: string; phone?: string } | null;
+  /** Collected so far on a credit sale. */
+  collected?: number;
+  /** Still to collect; 0 unless it's a credit sale. */
+  owed?: number;
+}
+
+export interface CreditCollection {
+  id: string;
+  saleId: string;
+  amount: number;
+  method: "CASH" | "ONLINE";
+  date: string;
+  note: string | null;
 }
 
 export interface Expense {
@@ -107,6 +133,9 @@ export interface DashboardStats {
   cashInHand: number;
   moneyInBank: number;
   creditAmount: number;
+  /** Credit collected this year, in cash or online. */
+  creditCollected?: number;
+  salesByChannel?: { channel: string | null; amount: number; count: number }[];
   salesByPaymentMethod: { paymentMethod: PaymentMethod; _sum: { amount: number | null }; _count: { id: number } }[];
 }
 
@@ -131,6 +160,85 @@ export interface B2BClient {
   mapUrl: string | null;  // Google Maps link to the shop's pin
   notes: string | null;
   createdAt: string;
+  // Lifetime totals, from the list endpoint.
+  totalSales?: number;
+  salesCount?: number;
+  owed?: number;
+  lastSaleAt?: string | null;
+}
+
+export interface LedgerEntry {
+  kind: "sale" | "payment";
+  date: string;
+  id: string;
+  details: string;
+  method: string;
+  charge: number;
+  paid: number;
+  balance: number;
+  collectionIds?: string[];
+}
+
+export interface StockLine {
+  product: string;
+  since: string;
+  added: number;
+  sold: number;
+  onHand: number;
+  inOpenOrders: number;
+  available: number;
+  alertAt: number | null;
+  low: boolean;
+  lastEntryAt: string;
+}
+
+export interface StockEntry {
+  id: string;
+  product: string;
+  quantity: number;
+  kind: "PRODUCED" | "ADJUSTED";
+  note: string | null;
+  date: string;
+  createdByName?: string | null;
+}
+
+export interface Customer {
+  key: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  purchases: number;
+  spent: number;
+  packs: number;
+  firstAt: string;
+  lastAt: string;
+  channels: string[];
+  products: string[];
+  shop: string | null;
+}
+
+export interface AuditLog {
+  id: string;
+  at: string;
+  adminId: string | null;
+  adminName: string | null;
+  entity: string;
+  entityId: string | null;
+  action: string;
+  summary: string;
+  changes: Record<string, [unknown, unknown]> | null;
+}
+
+export interface Pulse {
+  /** Pending, or a Fonepay payment to check: counted once. */
+  ordersNeedingAction: number;
+  pendingOrders: number;
+  paymentsToVerify: number;
+  newEnquiries: number;
+  latestOrder: { id: string; createdAt: string; customer: string } | null;
+  latestEnquiry: { id: string; createdAt: string; name: string } | null;
+  lowStock: { product: string; available: number; alertAt: number | null }[];
 }
 
 export const B2B_TYPES: B2BType[] = [

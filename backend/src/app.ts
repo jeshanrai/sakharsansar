@@ -19,6 +19,10 @@ import b2bRoutes from "./routes/b2b";
 import settingsRoutes from "./routes/settings";
 import seasonRoutes from "./routes/seasons";
 import teamRoutes from "./routes/team";
+import stockRoutes from "./routes/stock";
+import customerRoutes from "./routes/customers";
+import reportRoutes from "./routes/reports";
+import activityRoutes from "./routes/activity";
 
 const app = express();
 // ── CORS ──────────────────────────────────────────────────────────────
@@ -77,6 +81,10 @@ app.use("/api/b2b", b2bRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/seasons", seasonRoutes);
 app.use("/api/team", teamRoutes);
+app.use("/api/stock", stockRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/reports", reportRoutes);
+app.use("/api/activity", activityRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

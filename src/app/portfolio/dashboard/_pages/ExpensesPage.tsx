@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
-import { Plus, Trash2, Search, Receipt, Calendar, Tag } from "lucide-react";
+import { Plus, Trash2, Search, Receipt, Calendar, Tag, Download } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import {
   Card,
@@ -18,6 +18,7 @@ import {
 } from "../_components/primitives";
 import { EXPENSE_CATEGORIES, CATEGORY_COLORS, type Expense } from "../_data/types";
 import { useSeason, errorText } from "../_data/season";
+import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
 
 /** A day as YYYY-MM-DD in Nepal time. toISOString() gives the UTC day, which
  *  is yesterday until 05:45; the backend reads the day in Nepal time too. */
@@ -37,6 +38,7 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
   const [formOpen, setFormOpen] = useState(false);
   const [confirmDel, setConfirmDel] = useState<Expense | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -45,6 +47,30 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
     description: "",
     date: ktmDay(),
   });
+
+  /** Every expense in the year, not just the page on screen. */
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      type Row = Expense & { by: string | null };
+      const rows = await fetchRows<Row>("expenses", selected);
+      downloadText(
+        `expenses-year-${selected}.csv`,
+        toCsv(rows, [
+          { header: "Date", value: (r) => csvDate(r.date) },
+          { header: "Title", value: (r) => r.title },
+          { header: "Category", value: (r) => r.category },
+          { header: "Amount (Rs.)", value: (r) => r.amount },
+          { header: "Notes", value: (r) => r.description },
+          { header: "Entered by", value: (r) => r.by },
+        ]),
+      );
+      onToast(`${rows.length} expenses exported`);
+    } catch {
+      onToast("Export failed");
+    }
+    setExporting(false);
+  };
 
   const fetchExpenses = useCallback(async (p: number, cat: string) => {
     setLoading(true);
@@ -130,11 +156,16 @@ export default function ExpensesPage({ onToast }: { onToast: (msg: string) => vo
         title="Expenses"
         description="Materials, packaging, logistics. Track every rupee leaving the workshop."
         action={
-          canEdit && (
-            <Button onClick={() => setFormOpen(true)}>
-              <Plus className="w-4 h-4" /> Add Expense
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={exportCsv} disabled={exporting}>
+              <Download className="w-4 h-4" /> {exporting ? "Exporting…" : "Export"}
             </Button>
-          )
+            {canEdit && (
+              <Button onClick={() => setFormOpen(true)}>
+                <Plus className="w-4 h-4" /> Add Expense
+              </Button>
+            )}
+          </div>
         }
       />
 

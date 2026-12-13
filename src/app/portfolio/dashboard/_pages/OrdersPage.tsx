@@ -2,12 +2,17 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Search, Filter, Download, ChevronDown, ClipboardList, Phone, MapPin, Calendar, ArrowRightLeft, CheckCircle2, Banknote, Landmark, CreditCard, QrCode, XCircle, Mail } from "lucide-react";
+import { Search, Filter, Download, ChevronDown, ClipboardList, Phone, MapPin, Calendar, ArrowRightLeft, CheckCircle2, Banknote, Landmark, CreditCard, QrCode, XCircle, Mail, Plus, FileText } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { orderRef } from "@/lib/order-pricing";
 import { Card, SectionHeading, Button, Pill, EmptyState, Modal } from "../_components/primitives";
 import { STATUS_TONES, type Order, type OrderStatus, type PaymentMethod } from "../_data/types";
 import { useSeason, errorText } from "../_data/season";
+import { usePulse } from "../_data/pulse";
+import { channelLabel } from "../_data/channels";
+import { toCsv, downloadText, fetchRows, csvDate } from "../_data/csv";
+import NewOrderModal from "../_components/NewOrderModal";
+import { InvoiceModal, invoiceFromOrder, type Invoice } from "../_components/InvoiceSheet";
 
 const rs = (n: number) => `Rs. ${(n || 0).toLocaleString()}`;
 const STATUSES: ("ALL" | OrderStatus)[] = ["ALL", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
@@ -18,7 +23,9 @@ const PM_ICONS: Record<PaymentMethod, React.ComponentType<{ className?: string }
 };
 
 export default function OrdersPage({ onToast }: { onToast: (msg: string) => void }) {
-  const { selected } = useSeason();
+  const { selected, canEdit } = useSeason();
+  // A new order arriving (see page.tsx) bumps this, and the list refetches.
+  const { tick } = usePulse();
   const [orders, setOrders] = useState<Order[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
@@ -32,6 +39,9 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
   const [proof, setProof] = useState<string | null>(null);
   const [proofLoading, setProofLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const fetchOrders = useCallback(async (p: number, status: "ALL" | OrderStatus) => {
     setLoading(true);
@@ -49,7 +59,44 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
 
   useEffect(() => {
     fetchOrders(page, filter);
-  }, [page, filter, fetchOrders]);
+  }, [page, filter, fetchOrders, tick]);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      type Row = Order & { date: string; inSales: boolean; by: string | null };
+      const rows = await fetchRows<Row>("orders", selected);
+      downloadText(
+        `orders-year-${selected}.csv`,
+        toCsv(rows, [
+          { header: "Date", value: (r) => csvDate(r.date) },
+          { header: "Order", value: (r) => `#${orderRef(r.id)}` },
+          { header: "Customer", value: (r) => r.customer },
+          { header: "Phone", value: (r) => r.phone },
+          { header: "Email", value: (r) => r.email },
+          { header: "Address", value: (r) => r.address },
+          { header: "Product", value: (r) => r.product },
+          { header: "Qty", value: (r) => r.quantity },
+          { header: "Price each", value: (r) => r.unitPrice },
+          { header: "Discount", value: (r) => r.discount },
+          { header: "Discount code", value: (r) => r.discountCode },
+          { header: "Delivery", value: (r) => r.deliveryFee },
+          { header: "Total (Rs.)", value: (r) => r.amount },
+          { header: "Status", value: (r) => r.status },
+          { header: "Payment", value: (r) => r.paymentMethod },
+          { header: "Payment status", value: (r) => r.paymentStatus },
+          { header: "Fonepay ID", value: (r) => r.paymentRef },
+          { header: "Channel", value: (r) => channelLabel(r.channel) },
+          { header: "In sales", value: (r) => (r.inSales ? "Yes" : "No") },
+          { header: "Entered by", value: (r) => r.by },
+        ]),
+      );
+      onToast(`${rows.length} orders exported`);
+    } catch {
+      onToast("Export failed");
+    }
+    setExporting(false);
+  };
 
   const updateStatus = async (id: string, status: OrderStatus, prev: OrderStatus) => {
     if (status === prev) return;
@@ -143,9 +190,14 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
         description="Track every order from the storefront in one place. Update status in a tap."
         action={
           <div className="flex gap-2">
-            <Button variant="secondary" size="md">
-              <Download className="w-4 h-4" /> Export
+            <Button variant="secondary" size="md" onClick={exportCsv} disabled={exporting}>
+              <Download className="w-4 h-4" /> {exporting ? "Exporting…" : "Export"}
             </Button>
+            {canEdit && (
+              <Button size="md" onClick={() => setCreating(true)}>
+                <Plus className="w-4 h-4" /> New order
+              </Button>
+            )}
           </div>
         }
       />
@@ -198,8 +250,7 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
                 <Th>Payment</Th>
                 <Th>Status</Th>
                 <Th>Date</Th>
-                <Th>Address</Th>
-                <Th className="text-right">Sales</Th>
+                <Th className="text-right">Actions</Th>
               </tr>
             </thead>
             <tbody>
@@ -218,22 +269,37 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
                       <div className="min-w-0">
                         <p className="font-medium text-[#1A1410] truncate">{order.customer}</p>
                         <p className="text-[11px] text-[#1A1410]/45">#{orderRef(order.id)} · {order.phone}</p>
+                        <p className="text-[11px] text-[#1A1410]/40 max-w-[220px] truncate" title={order.address}>{order.address}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-4 text-[#1A1410]/75">{order.product}</td>
+                  <td className="px-5 py-4 text-[#1A1410]/75">
+                    {order.product}
+                    {order.channel && order.channel !== "WEBSITE" && (
+                      <p className="text-[10px] text-[#1A1410]/45 mt-0.5">{channelLabel(order.channel)}</p>
+                    )}
+                  </td>
                   <td className="px-5 py-4 text-center text-[#1A1410]/75">×{order.quantity}</td>
-                  <td className="px-5 py-4 text-right font-semibold text-[#1A1410] tabular-nums">{rs(order.amount)}</td>
+                  <td className="px-5 py-4 text-right font-semibold text-[#1A1410] tabular-nums whitespace-nowrap">{rs(order.amount)}</td>
                   <td className="px-5 py-4">
                     <PaymentBadge order={order} onReview={openReview} />
                   </td>
                   <td className="px-5 py-4">
                     <StatusSelect order={order} onChange={updateStatus} />
                   </td>
-                  <td className="px-5 py-4 text-[#1A1410]/45 text-xs">{new Date(order.createdAt).toLocaleDateString()}</td>
-                  <td className="px-5 py-4 text-[#1A1410]/45 text-xs max-w-[160px] truncate">{order.address}</td>
+                  <td className="px-5 py-4 text-[#1A1410]/45 text-xs whitespace-nowrap">{new Date(order.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4 text-right">
-                    <MoveToSales order={order} onMove={openMove} onReview={openReview} />
+                    <div className="flex items-center justify-end gap-1.5">
+                      <MoveToSales order={order} onMove={openMove} onReview={openReview} />
+                      <button
+                        onClick={() => setInvoice(invoiceFromOrder(order))}
+                        aria-label="Invoice"
+                        title="Invoice"
+                        className="h-8 w-8 shrink-0 rounded-lg bg-[#FAF6EE] text-[#1A1410]/60 hover:text-[#B8763E] hover:bg-[#B8763E]/10 transition-colors flex items-center justify-center"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </motion.tr>
               ))}
@@ -279,6 +345,13 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
                     <StatusSelect order={order} onChange={updateStatus} fullWidth />
                   </div>
                   <MoveToSales order={order} onMove={openMove} onReview={openReview} />
+                  <button
+                    onClick={() => setInvoice(invoiceFromOrder(order))}
+                    aria-label="Invoice"
+                    className="h-9 w-9 shrink-0 rounded-lg bg-[#FAF6EE] text-[#1A1410]/60 flex items-center justify-center"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </Card>
             </motion.div>
@@ -290,6 +363,19 @@ export default function OrdersPage({ onToast }: { onToast: (msg: string) => void
           </Card>
         )}
       </div>
+
+      <NewOrderModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onToast={onToast}
+        onCreated={() => {
+          setFilter("ALL");
+          setPage(1);
+          fetchOrders(1, "ALL");
+        }}
+      />
+
+      <InvoiceModal invoice={invoice} onClose={() => setInvoice(null)} />
 
       <Modal open={!!reviewing} onClose={() => setReviewing(null)} title="Fonepay Payment" size="sm">
         {reviewing && (

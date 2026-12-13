@@ -14,7 +14,10 @@ import {
   Pencil,
   ExternalLink,
   Navigation,
-  Building2,
+  HandCoins,
+  Clock,
+  Download,
+  BookOpen,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import {
@@ -28,8 +31,14 @@ import {
   Textarea,
   ConfirmDialog,
   EmptyState,
+  Segmented,
+  rs,
+  fmtDate,
 } from "../_components/primitives";
+import LedgerModal from "../_components/LedgerModal";
 import { B2B_TONES, B2B_TYPES, type B2BClient, type B2BType } from "../_data/types";
+import { useSeason } from "../_data/season";
+import { toCsv, downloadText } from "../_data/csv";
 
 /** Build a Google Maps link for a shop — prefer a saved pin, else search the address. */
 const mapsLink = (c: Pick<B2BClient, "mapUrl" | "address" | "shopName">) =>
@@ -53,10 +62,37 @@ const emptyForm = {
   notes: "",
 };
 
-type Stats = { total: number; retailers: number; wholesale: number; pinned: number };
+type Stats = {
+  total: number;
+  retailers: number;
+  wholesale: number;
+  pinned: number;
+  owedTotal?: number;
+  owing?: number;
+  quiet?: number;
+  quietDays?: number;
+};
+type View = "all" | "owing" | "quiet";
+type Sort = "recent" | "owed" | "lastSale";
+
+/** "today", "3 days ago", "5 weeks ago" */
+function since(iso: string | null | undefined): string {
+  if (!iso) return "Never";
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
+  return `${Math.round(days / 30)} months ago`;
+}
 
 export default function B2BPage({ onToast }: { onToast: (msg: string) => void }) {
+  const { canEdit } = useSeason();
   const [clients, setClients] = useState<B2BClient[]>([]);
+  const [view, setView] = useState<View>("all");
+  const [sort, setSort] = useState<Sort>("recent");
+  const [account, setAccount] = useState<B2BClient | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [stats, setStats] = useState<Stats>({ total: 0, retailers: 0, wholesale: 0, pinned: 0 });
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
@@ -72,9 +108,9 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
-  const fetchClients = useCallback(async (p: number, f: "ALL" | B2BType, s: string) => {
+  const fetchClients = useCallback(async (p: number, f: "ALL" | B2BType, s: string, v: View = "all", so: Sort = "recent") => {
     setLoading(true);
-    const qs = new URLSearchParams({ page: String(p), limit: String(perPage) });
+    const qs = new URLSearchParams({ page: String(p), limit: String(perPage), view: v, sort: so });
     if (f !== "ALL") qs.set("type", f);
     if (s.trim()) qs.set("search", s.trim());
     const res = await apiFetch(`/b2b?${qs.toString()}`);
@@ -89,9 +125,41 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
 
   // Debounce so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    const t = setTimeout(() => fetchClients(page, filter, search), 250);
+    const t = setTimeout(() => fetchClients(page, filter, search, view, sort), 250);
     return () => clearTimeout(t);
-  }, [page, filter, search, fetchClients]);
+  }, [page, filter, search, view, sort, fetchClients]);
+
+  const refresh = () => fetchClients(page, filter, search, view, sort);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    const res = await apiFetch(`/b2b?limit=500`);
+    setExporting(false);
+    if (!res.ok) {
+      onToast("Export failed");
+      return;
+    }
+    const rows: B2BClient[] = (await res.json()).clients;
+    downloadText(
+      "b2b-shops.csv",
+      toCsv(rows, [
+        { header: "Shop", value: (c) => c.shopName },
+        { header: "Type", value: (c) => B2B_TONES[c.type].label },
+        { header: "Contact person", value: (c) => c.contactPerson },
+        { header: "Phone", value: (c) => c.phone },
+        { header: "Alternate phone", value: (c) => c.altPhone },
+        { header: "Email", value: (c) => c.email },
+        { header: "Address", value: (c) => c.address },
+        { header: "Map", value: (c) => c.mapUrl },
+        { header: "Sales", value: (c) => c.salesCount ?? 0 },
+        { header: "Bought (Rs.)", value: (c) => c.totalSales ?? 0 },
+        { header: "Owes (Rs.)", value: (c) => c.owed ?? 0 },
+        { header: "Last bought", value: (c) => (c.lastSaleAt ? fmtDate(c.lastSaleAt) : "") },
+        { header: "Notes", value: (c) => c.notes },
+      ]),
+    );
+    onToast(`${rows.length} shops exported`);
+  };
 
   const openAdd = () => {
     setEditing(null);
@@ -142,7 +210,7 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
       setForm(emptyForm);
       const nextPage = editing ? page : 1;
       setPage(nextPage);
-      fetchClients(nextPage, filter, search);
+      fetchClients(nextPage, filter, search, view, sort);
     } else {
       onToast("Save failed");
     }
@@ -158,7 +226,7 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
       // If we just removed the last row on a page, step back so we don't land on an empty page.
       const nextPage = clients.length === 1 && page > 1 ? page - 1 : page;
       setPage(nextPage);
-      fetchClients(nextPage, filter, search);
+      fetchClients(nextPage, filter, search, view, sort);
     } else {
       onToast("Delete failed");
     }
@@ -171,17 +239,52 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
         title="B2B Shops"
         description="Your directory of shops and businesses you supply, with main contact and location for each."
         action={
-          <Button onClick={openAdd}>
-            <Plus className="w-4 h-4" /> Add Shop
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={exportCsv} disabled={exporting}>
+              <Download className="w-4 h-4" /> {exporting ? "Exporting…" : "Export"}
+            </Button>
+            <Button onClick={openAdd}>
+              <Plus className="w-4 h-4" /> Add Shop
+            </Button>
+          </div>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KPI label="Total Shops" value={String(stats.total)} icon={Store} />
-        <KPI label="Retailers" value={String(stats.retailers)} tone="sky" icon={Building2} />
-        <KPI label="Wholesale / Dist." value={String(stats.wholesale)} tone="violet" icon={Navigation} />
+        <KPI label="Owed to you" value={rs(stats.owedTotal ?? 0)} tone="orange" icon={HandCoins} hint={`${stats.owing ?? 0} shops owe`} />
+        <KPI label={`Quiet ${stats.quietDays ?? 30}+ days`} value={String(stats.quiet ?? 0)} tone="violet" icon={Clock} hint="Bought before, not lately" />
         <KPI label="Map Pinned" value={String(stats.pinned)} tone="emerald" icon={MapPin} />
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <Segmented<View>
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setPage(1);
+            if (v === "owing") setSort("owed");
+            if (v === "quiet") setSort("lastSale");
+          }}
+          options={[
+            { id: "all", label: "All shops" },
+            { id: "owing", label: "Owes money", count: stats.owing },
+            { id: "quiet", label: `Quiet ${stats.quietDays ?? 30}+ days`, count: stats.quiet },
+          ]}
+        />
+        <select
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value as Sort);
+            setPage(1);
+          }}
+          aria-label="Sort"
+          className="h-9 px-3 rounded-lg text-xs font-medium bg-white border border-[#1A1410]/8 text-[#1A1410]/70 focus:outline-none cursor-pointer"
+        >
+          <option value="recent">Newest added</option>
+          <option value="owed">Owes the most</option>
+          <option value="lastSale">Longest since they bought</option>
+        </select>
       </div>
 
       {/* Search + filter bar */}
@@ -225,7 +328,9 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
                 <Th>Shop</Th>
                 <Th>Main Contact</Th>
                 <Th>Type</Th>
-                <Th>Location</Th>
+                <Th className="text-right">Bought</Th>
+                <Th className="text-right">Owes</Th>
+                <Th>Last bought</Th>
                 <Th className="text-right">Actions</Th>
               </tr>
             </thead>
@@ -249,9 +354,15 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
                         >
                           {c.shopName}
                         </button>
-                        {c.contactPerson && (
-                          <p className="text-[11px] text-[#1A1410]/45 truncate">{c.contactPerson}</p>
-                        )}
+                        <a
+                          href={mapsLink(c)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-[#1A1410]/45 truncate flex items-center gap-1 hover:text-[#B8763E] max-w-[220px]"
+                        >
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{c.contactPerson ? `${c.contactPerson} · ${c.address}` : c.address}</span>
+                        </a>
                       </div>
                     </div>
                   </td>
@@ -264,19 +375,23 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
                   <td className="px-5 py-4">
                     <Pill tone={B2B_TONES[c.type]}>{B2B_TONES[c.type].label}</Pill>
                   </td>
-                  <td className="px-5 py-4">
-                    <a
-                      href={mapsLink(c)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#1A1410]/70 text-xs flex items-center gap-1.5 hover:text-[#B8763E] transition-colors max-w-[200px]"
-                    >
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-[#1A1410]/40" />
-                      <span className="truncate">{c.address}</span>
-                    </a>
+                  <td className="px-5 py-4 text-right tabular-nums">
+                    <p className="font-medium text-[#1A1410]">{rs(c.totalSales ?? 0)}</p>
+                    <p className="text-[11px] text-[#1A1410]/45">{c.salesCount ?? 0} sales</p>
                   </td>
+                  <td className={`px-5 py-4 text-right tabular-nums font-semibold ${(c.owed ?? 0) > 0 ? "text-[#C4623E]" : "text-[#1A1410]/30"}`}>
+                    {(c.owed ?? 0) > 0 ? rs(c.owed ?? 0) : "—"}
+                  </td>
+                  <td className="px-5 py-4 text-xs text-[#1A1410]/60 whitespace-nowrap">{since(c.lastSaleAt)}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={() => setAccount(c)}
+                        title="Account: sales, payments, balance"
+                        className="h-8 px-2.5 rounded-lg bg-[#FAF6EE] text-[#1A1410]/70 hover:text-[#B8763E] hover:bg-[#B8763E]/10 transition-colors flex items-center gap-1 text-[11px] font-semibold"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" /> Account
+                      </button>
                       <a
                         href={mapsLink(c)}
                         target="_blank"
@@ -330,6 +445,11 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
                   </div>
                   <Pill tone={B2B_TONES[c.type]}>{B2B_TONES[c.type].label}</Pill>
                 </div>
+                <div className="mt-2 flex items-center gap-3 text-xs">
+                  <span className="text-[#1A1410]/60">Bought <span className="font-medium text-[#1A1410] tabular-nums">{rs(c.totalSales ?? 0)}</span></span>
+                  {(c.owed ?? 0) > 0 && <span className="font-semibold text-[#C4623E] tabular-nums">Owes {rs(c.owed ?? 0)}</span>}
+                  <span className="text-[#1A1410]/45 ml-auto">{since(c.lastSaleAt)}</span>
+                </div>
                 <div className="mt-3 pt-3 border-t border-[#1A1410]/5 grid grid-cols-1 gap-1.5 text-xs text-[#1A1410]/55">
                   <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-[#1A1410] font-medium">
                     <Phone className="w-3 h-3 shrink-0 text-[#1A1410]/40" /> {c.phone}
@@ -353,6 +473,12 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
                   >
                     <Phone className="w-3.5 h-3.5" /> Call
                   </a>
+                  <button
+                    onClick={() => setAccount(c)}
+                    className="flex-1 h-9 rounded-lg bg-[#FAF6EE] text-[#1A1410] text-xs font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" /> Account
+                  </button>
                   <button
                     onClick={() => openEdit(c)}
                     className="h-9 w-9 rounded-lg bg-[#FAF6EE] text-[#1A1410]/60 flex items-center justify-center shrink-0"
@@ -497,6 +623,17 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
             </div>
 
             <div className="flex gap-2.5">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  const c = viewing;
+                  setViewing(null);
+                  setAccount(c);
+                }}
+              >
+                <BookOpen className="w-4 h-4" /> Account
+              </Button>
               <a href={`tel:${viewing.phone}`} className="flex-1">
                 <Button className="w-full"><Phone className="w-4 h-4" /> Call</Button>
               </a>
@@ -507,6 +644,8 @@ export default function B2BPage({ onToast }: { onToast: (msg: string) => void })
           </div>
         )}
       </Modal>
+
+      <LedgerModal client={account} canEdit={canEdit} onClose={() => setAccount(null)} onToast={onToast} onChanged={refresh} />
 
       <ConfirmDialog
         open={!!confirmDel}
@@ -587,13 +726,16 @@ function KPI({
   value,
   tone = "default",
   icon: Icon,
+  hint,
 }: {
   label: string;
   value: string;
-  tone?: "sky" | "emerald" | "violet" | "default";
+  tone?: "sky" | "emerald" | "violet" | "orange" | "default";
   icon?: React.ComponentType<{ className?: string }>;
+  hint?: string;
 }) {
   const tones = {
+    orange: "text-[#C4623E]",
     sky: "text-sky-600",
     emerald: "text-emerald-600",
     violet: "text-violet-600",
@@ -606,6 +748,7 @@ function KPI({
         {Icon && <Icon className={`w-4 h-4 ${tones[tone]}`} />}
       </div>
       <p className={`font-serif text-2xl sm:text-3xl mt-1.5 tabular-nums tracking-tight ${tones[tone]}`}>{value}</p>
+      {hint && <p className="text-[11px] text-[#1A1410]/45 mt-1">{hint}</p>}
     </Card>
   );
 }
