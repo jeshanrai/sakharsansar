@@ -13,7 +13,7 @@ export interface SetupInput {
 }
 
 export type TestResult =
-  | { ok: true; admins: number; missing: string[]; database: string }
+  | { ok: true; admins: number; missing: string[]; fixes: string[]; database: string }
   | { ok: false; error: string; database?: string };
 
 export type SaveResult = { ok: true; restart: boolean } | { ok: false; error: string };

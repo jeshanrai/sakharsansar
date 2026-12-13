@@ -28,6 +28,13 @@ and adds **SakharSansar Dashboard** to the applications menu. Run the same
 command after pulling changes to the dashboard or the backend: the app is a
 snapshot of the code it was built from.
 
+Some updates read new database columns (1.1.0, the 13 Dec portal update with
+ledger, stock, invoices and change history, does). At every launch the app
+compares the database with what it reads, and if anything is missing it says
+so and names the file in `backend/prisma/fixes/` to paste into the Neon SQL
+editor. Until that runs, the pages that read the new columns show errors,
+on the website too.
+
 No sudo is needed. The launcher starts the app with `--no-sandbox`, because
 Ubuntu's AppArmor blocks Chromium's sandbox for apps installed per user. The
 window only ever loads the app's own pages, and every outside link opens in

@@ -74,6 +74,48 @@ async function startApi(c: Connection) {
   console.log(`api: connected to ${describeDatabase(c.databaseUrl)}${c.resendApiKey ? ", emails on" : ", emails off"}`);
 }
 
+/**
+ * At every launch, compares the database with what this build reads. An
+ * update can need columns that production does not have yet (the portal
+ * update of 13 Dec did); the pages would then fail one by one with Prisma
+ * errors. Instead, say once what is missing and which SQL file adds it.
+ * Read-only, and silent if the database cannot be reached: the dashboard
+ * reports that itself.
+ */
+async function warnIfSchemaBehind(c: Connection) {
+  const result = await checkDatabase(c.databaseUrl);
+  if (!result.ok) {
+    console.warn("schema check: skipped:", result.error);
+    return;
+  }
+  if (result.missing.length === 0) {
+    console.log("schema check: database has everything this build reads");
+    return;
+  }
+  console.warn(`schema check: missing ${result.missing.join(", ")}; fixes: ${result.fixes.join(", ") || "none listed"}`);
+  const todo =
+    result.fixes.length > 0
+      ? `Paste ${result.fixes.length === 1 ? "this file" : "these files, in this order,"} into the Neon SQL editor and run ${result.fixes.length === 1 ? "it" : "each"} (safe to run twice):\n\n${result.fixes.join("\n")}`
+      : "They come from the backend's migrations (backend/prisma/migrations); apply them to the database.";
+  const options = {
+    type: "warning" as const,
+    title: "The database needs an update",
+    message: `The database is missing ${result.missing.length === 1 ? "a column" : `${result.missing.length} columns`} that this version of the dashboard uses. Until it is added, some pages will show errors.`,
+    detail: `${todo}\n\nThe files are in the website's code. Then reopen the app.\n\nMissing: ${result.missing.join(", ")}`,
+    buttons: ["OK"],
+  };
+  // Over the dashboard, once it is on screen: the check can finish first.
+  const parent = win;
+  if (parent && !parent.isDestroyed() && !parent.isVisible()) {
+    await new Promise<void>((resolve) => {
+      parent.once("show", () => resolve());
+      parent.once("closed", () => resolve());
+    });
+  }
+  if (parent && !parent.isDestroyed()) await dialog.showMessageBox(parent, options);
+  else await dialog.showMessageBox(options);
+}
+
 /** Only the app's own pages may call the setup handlers. */
 function fromApp(event: IpcMainInvokeEvent) {
   return (event.senderFrame?.url ?? "").startsWith(server.origin + "/");
@@ -245,6 +287,9 @@ async function start() {
   registerIpc();
   buildMenu();
   createWindow(connection ? "/portfolio/dashboard" : "/setup");
+  if (connection && server.hasApi) {
+    warnIfSchemaBehind(connection).catch((err) => console.error("schema check: failed:", err));
+  }
 }
 
 if (!app.requestSingleInstanceLock()) {

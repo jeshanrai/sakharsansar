@@ -11,8 +11,54 @@ import { Prisma, PrismaClient } from "@prisma/client";
  */
 
 export type CheckResult =
-  | { ok: true; admins: number; missing: string[] }
+  | { ok: true; admins: number; missing: string[]; fixes: string[] }
   | { ok: false; error: string };
+
+/**
+ * The SQL in backend/prisma/fixes/ that adds each table or column, for the
+ * production database, whose deploys do not apply migrations. Each file is
+ * pasted whole into the Neon SQL editor and is safe to run twice. When a
+ * migration adds tables or columns and gets a fix file, list them here.
+ */
+const FIXES: { file: string; adds: string[] }[] = [
+  {
+    file: "backend/prisma/fixes/2026-12-12-catch-up-order-columns.sql",
+    adds: [
+      "Setting",
+      "Order.saleId",
+      "Order.email",
+      "Order.paymentMethod",
+      "Order.paymentStatus",
+      "Order.paymentRef",
+      "Order.paymentProof",
+      "Order.paymentVerifiedAt",
+      "Order.paymentVerifiedBy",
+    ],
+  },
+  {
+    file: "backend/prisma/fixes/2026-12-13-portal-ledger-stock-audit.sql",
+    adds: [
+      "CreditCollection",
+      "StockEntry",
+      "AuditLog",
+      "Order.channel",
+      "Order.deliveryFee",
+      "Order.discount",
+      "Order.discountCode",
+      "Order.freeDelivery",
+      "Order.subtotal",
+      "Order.unitPrice",
+      "Sale.b2bClientId",
+      "Sale.channel",
+    ],
+  },
+];
+
+/** The fix files that add what is missing, oldest first. */
+export function fixesFor(missing: string[]): string[] {
+  const names = new Set(missing.map((m) => m.replace(/ \(whole table\)$/, "")));
+  return FIXES.filter((f) => f.adds.some((a) => names.has(a))).map((f) => f.file);
+}
 
 const TIMEOUT_MS = 25_000;
 
@@ -89,7 +135,7 @@ export async function checkDatabase(url: string): Promise<CheckResult> {
       return { ok: false, error: "This database has no team accounts table. Is it the SakharSansar database?" };
     }
     const admins = await client.admin.count();
-    return { ok: true, admins, missing };
+    return { ok: true, admins, missing, fixes: fixesFor(missing) };
   })();
 
   const timeout = new Promise<CheckResult>((resolve) =>

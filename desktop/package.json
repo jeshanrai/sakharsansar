@@ -1,7 +1,7 @@
 {
   "name": "sakharsansar-dashboard",
   "productName": "SakharSansar Dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "The SakharSansar admin dashboard as a desktop app that talks to the database directly.",
   "author": "SakharSansar",

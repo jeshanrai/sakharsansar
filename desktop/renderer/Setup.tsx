@@ -248,10 +248,23 @@ function TestOutcome({ result }: { result: TestResult }) {
               the dashboard uses, so some pages will show errors until it is added:
             </p>
             <p className="mt-1.5 font-mono text-[12px] break-words">{result.missing.join(", ")}</p>
-            <p className="mt-1.5 text-[12px]">
-              The website has the same gap. Run the catch-up SQL in Neon
-              (backend/prisma/fixes/2026-12-12-catch-up-order-columns.sql) and test again.
-            </p>
+            {result.fixes.length > 0 ? (
+              <p className="mt-1.5 text-[12px]">
+                The website has the same gap. Paste {result.fixes.length === 1 ? "this file" : "these files, in this order,"}{" "}
+                into the Neon SQL editor, run {result.fixes.length === 1 ? "it" : "each"}, and test again:{" "}
+                {result.fixes.map((f, i) => (
+                  <span key={f}>
+                    {i > 0 && ", then "}
+                    <span className="font-mono break-all">{f}</span>
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[12px]">
+                The website has the same gap. They come from the backend&rsquo;s migrations
+                (backend/prisma/migrations); apply them, then test again.
+              </p>
+            )}
           </div>
         </div>
       )}
