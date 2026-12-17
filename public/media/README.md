@@ -6,7 +6,7 @@ poster still, so the page is never broken.
 | File | Used by | What it is | Tips |
 |------|---------|-----------|------|
 | `farm-loop.mp4` | StoryWelcomeSection ("Nice to meet us") | Short, **silent**, looping farm/valley clip. Autoplays muted. | 8–20s, 1080p, ~4:3 crop, keep under ~6 MB (it autoplays). No audio needed. |
-| `making-process.mp4` | StoryProcessSection ("How it's made") | The full **making film** (cane → wood-fire → mould → pack). Click-to-play with sound. | 16:9, 1080p, compressed H.264. A minute or two is fine; it only loads on click. |
+| `jaggery-stirring.mp4` + `jaggery-stirring-poster.jpg` | StoryProcessSection ("How it's made") | Vertical phone clip of thick jaggery worked with a wooden paddle. Muted, looping, lazy-loaded. Poster is the clip's first frame. | 9:16 portrait, H.264, no audio, keep under ~1 MB. When swapping it, use a new filename so caches can't serve the old clip. |
 
 Posters: the players currently reuse `/hero.jpg` and `/farmers/farmer1.jpg`.
 To use dedicated stills, add `farm-poster.jpg` / `making-poster.jpg` here and

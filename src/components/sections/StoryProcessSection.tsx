@@ -11,12 +11,8 @@ const steps = [
 ];
 
 /**
- * "How it's made" frame — peach band pairing a click-to-play making-process
- * film with the four craft steps.
- *
- * SCAFFOLD: the film's poster is an existing still; drop
- * /media/making-process.mp4 (+ keep or replace the poster) into public/ and the
- * play button streams it. Optional step stills can later sit at /process/*.jpg.
+ * "How it's made" frame — peach band pairing a muted, looping making-process
+ * clip (/media/jaggery-stirring.mp4) with the four craft steps.
  */
 export default function StoryProcessSection() {
   return (
@@ -48,16 +44,17 @@ export default function StoryProcessSection() {
             </div>
           </SlideInLeft>
 
-          {/* A vertical, phone-shot clip of a batch reducing in the iron
-              kadhai. Ambient: muted, auto-looping, lazy-loaded — no controls,
-              not clickable. Width-capped so the portrait frame sits without
-              cropping; hugs the right edge on large screens. */}
+          {/* A vertical, phone-shot clip of thickened jaggery being worked
+              with a wooden paddle. Ambient: muted, auto-looping, lazy-loaded —
+              no controls, not clickable. The poster is the clip's first frame,
+              so nothing jumps when it starts. Width-capped so the portrait
+              frame sits without cropping; hugs the right edge on large screens. */}
           <SlideInRight className="lg:col-span-5">
             <VideoFrame
               variant="ambient"
-              src="/media/making-process.mp4"
-              poster="/media/making-process-poster.jpg"
-              posterAlt="Cane juice reducing in an iron kadhai over wood fire, stirred by hand"
+              src="/media/jaggery-stirring.mp4"
+              poster="/media/jaggery-stirring-poster.jpg"
+              posterAlt="Thick golden jaggery being worked by hand with a wooden paddle in a wooden trough"
               className="aspect-[9/16] w-full max-w-[360px] mx-auto lg:ml-auto lg:mr-0 ring-1 ring-jaggery/10 shadow-xl shadow-jaggery/15"
             />
           </SlideInRight>
