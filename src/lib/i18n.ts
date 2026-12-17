@@ -54,7 +54,7 @@ export function formatNumber(n: number, locale: Locale): string {
 }
 
 /**
- * An ISO 8601 duration as a reader says it: "PT1H5M" → "1 hr 5 min", or
+ * An ISO 8601 duration as a reader says it: "PT1H5M" → "1 h 5 min", or
  * "१ घण्टा ५ मिनेट". Hours and minutes only, which is all a recipe carries;
  * anything else comes back unchanged rather than half-read.
  */
@@ -62,7 +62,7 @@ export function formatDuration(iso: string, locale: Locale): string {
   const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
   if (!m || (!m[1] && !m[2])) return iso;
   const [hours, minutes] = [m[1], m[2]].map((v) => (v ? Number(v) : 0));
-  const unit = locale === "ne" ? { h: "घण्टा", m: "मिनेट" } : { h: "hr", m: "min" };
+  const unit = locale === "ne" ? { h: "घण्टा", m: "मिनेट" } : { h: "h", m: "min" };
   return [
     hours ? `${formatNumber(hours, locale)} ${unit.h}` : "",
     minutes ? `${formatNumber(minutes, locale)} ${unit.m}` : "",
@@ -138,6 +138,7 @@ const en = {
   // ── Quick-answer box under a post's H1
   quickAtAGlance: "At a glance",
   quickTotalTime: "Total time",
+  quickAbout: "about",
   quickMakes: "Makes",
   quickIngredients: "You need",
   quickJump: "Jump to recipe",
@@ -321,6 +322,7 @@ const ne: Messages = {
   // ── Quick-answer box under a post's H1
   quickAtAGlance: "एक नजरमा",
   quickTotalTime: "जम्मा समय",
+  quickAbout: "करिब",
   quickMakes: "कति बन्छ",
   quickIngredients: "सामग्री",
   quickJump: "सिधै विधिमा जानुहोस्",

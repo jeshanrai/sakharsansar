@@ -36,6 +36,13 @@ hand per post: on a recipe, `ingredients` in one line (time and yield come from
 on any other post, a one-line `answer`. Every recipe post has one. On a recipe
 card, list the 1:1 crop first in `recipe.images`: it is the tightest close-up.
 
+`recipe.totalTime` includes every wait the method names (soaking, resting,
+setting, cooling), at the recipe's own figure, taking the middle of a range
+("an hour or two" counts as 1.5 hours). Waits before cooking sit inside
+`prepTime`. Where there is a wait, `quickAnswer.timeNote` says how the total
+splits: "about 2 h 20 min (50 min at the stove, then setting)". A wait the
+method gives no figure for is not guessed; the note says "plus cooling".
+
 If a post needs schema none of that covers, add a builder to `src/lib/seo.ts`
 and derive its inputs from the parsed blocks. Never write a literal into the
 article body.

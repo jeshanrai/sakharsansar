@@ -140,6 +140,14 @@ export interface BlogPost {
     ingredients?: string;
     /** Recipe posts: what the batch makes, when `recipe.recipeYield` will not do. */
     yield?: string;
+    /**
+     * Recipe posts with waiting in them (soaking, resting, setting): how the
+     * total splits, e.g. "50 min at the stove, then setting". Shown after
+     * "about" and the total, which still comes from `recipe.totalTime`, so the
+     * number cannot drift from the schema. That total includes the waiting,
+     * at the recipe's own figure (the middle of a range).
+     */
+    timeNote?: string;
     /** Other posts: the answer in one line. `[label](/path)` links allowed. */
     answer?: string;
   };

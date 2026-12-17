@@ -467,7 +467,12 @@ function QuickAnswer({
 
   if (post.recipe && jumpTo && quick.ingredients) {
     const facts = [
-      post.recipe.totalTime && { label: m.quickTotalTime, value: formatDuration(post.recipe.totalTime, locale) },
+      post.recipe.totalTime && {
+        label: m.quickTotalTime,
+        value: quick.timeNote
+          ? `${m.quickAbout} ${formatDuration(post.recipe.totalTime, locale)} (${quick.timeNote})`
+          : formatDuration(post.recipe.totalTime, locale),
+      },
       (quick.yield ?? post.recipe.recipeYield) && { label: m.quickMakes, value: quick.yield ?? post.recipe.recipeYield },
     ].filter((f): f is { label: string; value: string } => Boolean(f));
 
