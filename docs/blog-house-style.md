@@ -30,6 +30,12 @@ a heading the page does not show. What you get automatically:
 | `HowTo` | `## Test 1: …` style headings, plus the `howTo` field for supplies and tools |
 | `Recipe` | a `## Ingredients` bullet list and `### ` steps under `## Method`, switched on by the `recipe` field |
 
+The quick-answer box under the H1 is the `quickAnswer` field, written by
+hand per post: on a recipe, `ingredients` in one line (time and yield come from
+`recipe`, and the "Jump to recipe" link finds the Ingredients heading itself);
+on any other post, a one-line `answer`. Every recipe post has one. On a recipe
+card, list the 1:1 crop first in `recipe.images`: it is the tightest close-up.
+
 If a post needs schema none of that covers, add a builder to `src/lib/seo.ts`
 and derive its inputs from the parsed blocks. Never write a literal into the
 article body.
@@ -136,13 +142,13 @@ ranks. Check any new keyword against what is already published:
 | `how-to-identify-pure-jaggery-sakhar` | purity, adulteration, the 7 home tests |
 | `is-jaggery-safe-for-diabetics` | diabetes and all GI claims |
 | `jaggery-tea-without-curdling` | sakhar chiya method |
-| `chaku-recipe-maghe-sankranti` | chaku, chaku recipe, how to make chaku |
+| `chaku-recipe-maghe-sankranti` | chaku, chaku recipe, how to make chaku, **ghee chaku / ghyu chaku (घ्यू चाकु), what is chaku** (its biggest Search Console query in Dec 2026, so keep "ghee chaku" out of other pages' titles) |
 | `maghe-sankranti-food` | Maghe Sankranti food, what is eaten at Maghe Sankranti, how much sakhar for the festival. Links out to each recipe; carries **no chaku method**, so it never competes with the chaku page. Added 3 Nov 2026. |
 | `thekua-recipe-chhath` | thekua, Chhath prasad |
 | `sel-roti-sakhar` | sel roti with jaggery, Tihar |
 | `yomari-chaku-recipe` | yomari, Yomari Punhi, chaku as a filling |
 | `sakhar-kheer-recipe` | jaggery kheer, gud kheer, kheer curdling |
-| `suji-haluwa-sakhar` | suji halwa with jaggery, haluwa |
+| `suji-haluwa-sakhar` | suji halwa with jaggery, haluwa, suji ko haluwa, Nepali haluwa |
 | `jaggery-for-children` | jaggery for kids and babies, how much sugar for children |
 | `gud-ko-roti` | gud ko roti, jaggery roti, stuffed jaggery roti |
 | `aanp-ko-guliyo-achar` | mango achar with jaggery, gud ko achar |

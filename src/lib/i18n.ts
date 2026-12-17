@@ -53,6 +53,24 @@ export function formatNumber(n: number, locale: Locale): string {
   return text.replace(/\d/g, (d) => DEVANAGARI_DIGITS[Number(d)]);
 }
 
+/**
+ * An ISO 8601 duration as a reader says it: "PT1H5M" → "1 hr 5 min", or
+ * "१ घण्टा ५ मिनेट". Hours and minutes only, which is all a recipe carries;
+ * anything else comes back unchanged rather than half-read.
+ */
+export function formatDuration(iso: string, locale: Locale): string {
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+  if (!m || (!m[1] && !m[2])) return iso;
+  const [hours, minutes] = [m[1], m[2]].map((v) => (v ? Number(v) : 0));
+  const unit = locale === "ne" ? { h: "घण्टा", m: "मिनेट" } : { h: "hr", m: "min" };
+  return [
+    hours ? `${formatNumber(hours, locale)} ${unit.h}` : "",
+    minutes ? `${formatNumber(minutes, locale)} ${unit.m}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** The site quotes money as "Rs. 1,500" / "रु. १,५००". */
 export function formatMoney(n: number, locale: Locale): string {
   return locale === "ne" ? `रु. ${formatNumber(n, "ne")}` : `Rs. ${formatNumber(n, "en")}`;
@@ -116,6 +134,13 @@ const en = {
   articleKeepReading: "Keep reading",
   articleReadArticle: "Read article",
   articleUpdated: "Last updated",
+
+  // ── Quick-answer box under a post's H1
+  quickAtAGlance: "At a glance",
+  quickTotalTime: "Total time",
+  quickMakes: "Makes",
+  quickIngredients: "You need",
+  quickJump: "Jump to recipe",
 
   // ── Footer
   footerExplore: "Explore",
@@ -292,6 +317,13 @@ const ne: Messages = {
   articleKeepReading: "अझै पढ्नुहोस्",
   articleReadArticle: "लेख पढ्नुहोस्",
   articleUpdated: "अन्तिम अद्यावधिक",
+
+  // ── Quick-answer box under a post's H1
+  quickAtAGlance: "एक नजरमा",
+  quickTotalTime: "जम्मा समय",
+  quickMakes: "कति बन्छ",
+  quickIngredients: "सामग्री",
+  quickJump: "सिधै विधिमा जानुहोस्",
 
   // ── Footer
   footerExplore: "हेर्नुहोस्",

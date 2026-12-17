@@ -1,18 +1,20 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import Footer from "@/components/layout/Footer";
-import ArticleBody from "@/components/blog/ArticleBody";
+import ArticleBody, { InlineView } from "@/components/blog/ArticleBody";
 import { AnimatedWave, Bee } from "@/components/ui/StoryArt";
 import { Daisy } from "@/components/ui/Doodles";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { AUTHOR, authorLd } from "@/lib/author";
 import { type BlogPost, formatPostDate, postPath, relatedPosts, translationPair } from "@/lib/blog";
-import { t, tagLabel } from "@/lib/i18n";
+import { formatDuration, t, tagLabel } from "@/lib/i18n";
 import {
   faqEntries,
   howToSteps,
   parseArticle,
+  parseInlineText,
+  recipeAnchor,
   recipeParts,
   wordCount as countWords,
 } from "@/lib/article";
@@ -209,6 +211,8 @@ export default function PostView({ post }: { post: BlogPost }) {
             <p className="font-serif italic text-jaggery/75 text-lede mt-6 mb-8 max-w-2xl">
               {post.description}
             </p>
+
+            <QuickAnswer post={post} jumpTo={recipe ? recipeAnchor(blocks) : undefined} locale={locale} />
 
             {/* Byline */}
             <div data-fab-avoid className="flex items-center gap-3">
@@ -432,4 +436,74 @@ export default function PostView({ post }: { post: BlogPost }) {
       <Footer locale={locale} />
     </>
   );
+}
+
+/**
+ * The quick-answer box under the H1: the facts a reader came for, before the
+ * story. Server-rendered with the rest of the header, so it is in the HTML a
+ * crawler reads, not painted in afterwards.
+ *
+ * A recipe gets total time, yield, the ingredients in one line and a link
+ * down to the recipe. Any other post gets its one-line `answer`. A post with
+ * neither gets nothing: the box is written per post, never filled in.
+ */
+function QuickAnswer({
+  post,
+  jumpTo,
+  locale,
+}: {
+  post: BlogPost;
+  /** The Ingredients heading's id, when the article parses as a recipe. */
+  jumpTo?: string;
+  locale: "en" | "ne";
+}) {
+  const quick = post.quickAnswer;
+  if (!quick) return null;
+  const m = t(locale);
+  const box = "mb-8 max-w-2xl rounded-2xl bg-cream/85 ring-1 ring-jaggery/10 px-5 sm:px-6 py-5";
+  // label-caps spaces its letters out, which pulls Devanagari conjuncts apart
+  // ("ज म्मा स म य"), so the Nepali labels keep their natural spacing.
+  const caps = locale === "ne" ? "text-meta font-medium" : "label-caps";
+
+  if (post.recipe && jumpTo && quick.ingredients) {
+    const facts = [
+      post.recipe.totalTime && { label: m.quickTotalTime, value: formatDuration(post.recipe.totalTime, locale) },
+      (quick.yield ?? post.recipe.recipeYield) && { label: m.quickMakes, value: quick.yield ?? post.recipe.recipeYield },
+    ].filter((f): f is { label: string; value: string } => Boolean(f));
+
+    return (
+      <aside aria-label={m.quickAtAGlance} className={box}>
+        <dl className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-jaggery/85 text-body">
+          {facts.map((f) => (
+            <div key={f.label} className="contents">
+              <dt className={`${caps} text-caramel-deep sm:pt-1`}>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+          <dt className={`${caps} text-caramel-deep sm:pt-1`}>{m.quickIngredients}</dt>
+          <dd>{quick.ingredients}</dd>
+        </dl>
+        <a
+          href={`#${jumpTo}`}
+          className={`tap-target mt-4 inline-flex items-center gap-2 rounded-full bg-jaggery text-cream ${caps} px-5 py-2.5 hover:bg-grove transition-colors`}
+        >
+          {m.quickJump}
+          <ArrowRight className="w-3.5 h-3.5 rotate-90" strokeWidth={2} aria-hidden />
+        </a>
+      </aside>
+    );
+  }
+
+  if (quick.answer) {
+    return (
+      <aside aria-label={m.quickAtAGlance} className={box}>
+        <span className={`${caps} text-caramel-deep mb-2 block`}>{m.quickAtAGlance}</span>
+        <p className="text-jaggery/85 text-body">
+          <InlineView nodes={parseInlineText(quick.answer)} />
+        </p>
+      </aside>
+    );
+  }
+
+  return null;
 }

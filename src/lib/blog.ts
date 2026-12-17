@@ -125,6 +125,24 @@ export interface BlogPost {
      *  to the post's tags, which are our category names, not search terms. */
     keywords?: string[];
   };
+  /**
+   * The quick-answer box under the H1, for a reader who came for one fact.
+   *
+   * On a recipe post it shows the total time and the yield from `recipe`, this
+   * one-line ingredient list and a link down to the Ingredients heading. On
+   * any other post it shows `answer` alone. Written in the post's language:
+   * `recipe.recipeYield` is schema, and stays in English digits on the Nepali
+   * recipes because that is what Google parses, so those set `yield` for the
+   * reader.
+   */
+  quickAnswer?: {
+    /** Recipe posts: every ingredient, in one line. */
+    ingredients?: string;
+    /** Recipe posts: what the batch makes, when `recipe.recipeYield` will not do. */
+    yield?: string;
+    /** Other posts: the answer in one line. `[label](/path)` links allowed. */
+    answer?: string;
+  };
 }
 
 

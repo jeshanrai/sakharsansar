@@ -271,7 +271,9 @@ function FigureView({ block }: { block: Block & { kind: "figure" } }) {
   );
 }
 
-function InlineView({ nodes }: { nodes: Inline[] }) {
+/** Exported for the quick-answer line under a post's H1, which is the one
+ *  piece of inline markdown that renders outside the article body. */
+export function InlineView({ nodes }: { nodes: Inline[] }) {
   return (
     <>
       {nodes.map((node, i) => {

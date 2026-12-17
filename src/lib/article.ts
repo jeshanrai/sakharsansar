@@ -416,10 +416,26 @@ export interface RecipeParts {
 const INGREDIENT_HEADINGS = ["ingredients", slugifyHeading("सामग्री")];
 const METHOD_HEADINGS = ["method", slugifyHeading("विधि")];
 
+function opens(s: { heading: { text: string } }, names: string[]): boolean {
+  return names.some((n) => slugifyHeading(s.heading.text).startsWith(n));
+}
+
+/**
+ * The anchor of the Ingredients heading, where the recipe itself starts.
+ * The "Jump to recipe" link in the quick-answer box points here, so it moves
+ * with the heading rather than being written down beside it.
+ */
+export function recipeAnchor(blocks: Block[]): string | undefined {
+  return sections(blocks).find((s) => opens(s, INGREDIENT_HEADINGS))?.heading.id;
+}
+
+/** Inline markdown outside an article body: the quick-answer line. */
+export function parseInlineText(raw: string): Inline[] {
+  return parseInline(interpolate(raw));
+}
+
 export function recipeParts(blocks: Block[]): RecipeParts | null {
   const all = sections(blocks);
-  const opens = (s: { heading: { text: string } }, names: string[]) =>
-    names.some((n) => slugifyHeading(s.heading.text).startsWith(n));
   const ingredientSection = all.find((s) => opens(s, INGREDIENT_HEADINGS));
   const methodSection = all.find((s) => opens(s, METHOD_HEADINGS));
   if (!ingredientSection || !methodSection) return null;
