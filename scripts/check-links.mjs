@@ -84,10 +84,23 @@ function freePort() {
 
 async function startServer() {
   const port = await freePort();
+  // `npx` is only a wrapper: the process that listens is the `next-server` it
+  // starts. A SIGTERM to the wrapper alone left that server running after
+  // every build (one stray server per `npm run build`, found 17 Dec 2026), so
+  // the server gets its own process group and `stop` signals the whole group.
   const child = spawn("npx", ["next", "start", "-p", String(port), "-H", "127.0.0.1"], {
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, NODE_ENV: "production" },
+    detached: true,
   });
+  const stop = () => {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      // No process groups (Windows), or the group has already gone.
+      child.kill("SIGTERM");
+    }
+  };
   let log = "";
   child.stdout.on("data", (d) => (log += d));
   child.stderr.on("data", (d) => (log += d));
@@ -96,12 +109,12 @@ async function startServer() {
     if (child.exitCode !== null) throw new Error(`next start exited:\n${log}`);
     try {
       await fetch(`${base}/robots.txt`);
-      return { base, stop: () => child.kill("SIGTERM") };
+      return { base, stop };
     } catch {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  child.kill("SIGTERM");
+  stop();
   throw new Error(`next start did not answer within 60s:\n${log}`);
 }
 
