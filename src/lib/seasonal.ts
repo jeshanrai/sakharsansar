@@ -1,0 +1,174 @@
+import type { Locale } from "@/lib/hreflang";
+
+/**
+ * Maghe Sankranti 2027 order-by dates: one schedule, read by every notice.
+ *
+ * The festival is Friday 15 January 2027. The owner's cut-offs: outside
+ * Kathmandu Valley, order by Thursday 31 December 2026; inside it, by Monday
+ * 11 January 2027. There is no special pack and no discount; prices and the
+ * delivery rules stay as they are.
+ *
+ * WHERE IT SHOWS
+ *   - the promo bar at the top of every page (PromoBar), dismissible;
+ *   - under the order button on the block and powder pages, EN and NE;
+ *   - under the header of /shop, /shop/[category] and /ne/shop;
+ *   - in the order drawer, above its first and last buttons;
+ *   - in posts, wherever the body has a line `:::seasonal maghe` (ArticleBody).
+ *
+ * HOW THE RIGHT TEXT SHOWS ON THE RIGHT DAY
+ * The pages are static, so they cannot know the date they are read on. Every
+ * variant is in the HTML, hidden. A few lines of script in the root layout's
+ * <head> (`MAGHE_SCRIPT`) run before the page paints, find the phase that
+ * holds right now in Nepal time, and write it on <html> as `data-maghe`; CSS
+ * in globals.css shows only the matching variant. Nothing shifts once the page
+ * has painted, nothing waits on hydration, and a tab left open across a
+ * cut-off switches at the cut-off. With no phase (after 15 January, or with
+ * JavaScript off) every notice stays hidden and the usual promo bar shows.
+ *
+ * The cut-offs are Nepal-time midnights written as absolute instants, so a
+ * reader abroad sees the Nepal schedule, not their own midnight.
+ *
+ * Any build after the last cut-off renders none of this: server components
+ * ask `magheLive()` and the layout drops the script. Pages built before it
+ * keep the markup, hidden, until the next build. Nothing needs changing by
+ * hand on 16 January; deleting this file and its callers is tidy-up only.
+ */
+
+export type MaghePhase = "a" | "b" | "c";
+
+/** Each phase runs until its `until`, a Nepal-time midnight (UTC+05:45). */
+const PHASES: readonly { phase: MaghePhase; until: number }[] = [
+  // a: now to Thursday 31 December 2026, the last day to order from outside the Valley.
+  { phase: "a", until: Date.parse("2027-01-01T00:00:00+05:45") },
+  // b: 1 to 11 January, the Valley's last day.
+  { phase: "b", until: Date.parse("2027-01-12T00:00:00+05:45") },
+  // c: 12 to 15 January, Maghe Sankranti itself.
+  { phase: "c", until: Date.parse("2027-01-16T00:00:00+05:45") },
+];
+
+const END = PHASES[PHASES.length - 1].until;
+
+/** The phase at `now`, or null once the festival is over. */
+export function maghePhase(now = Date.now()): MaghePhase | null {
+  return PHASES.find((p) => now < p.until)?.phase ?? null;
+}
+
+/**
+ * Whether anything is left to show. Server components call this at render
+ * time, which for these static pages is build time, so the first build after
+ * 15 January leaves the notices out of the HTML altogether. Never call it in
+ * a client component: the server's answer and the browser's could differ, and
+ * that is a hydration error.
+ */
+export function magheLive(now = Date.now()): boolean {
+  return now < END;
+}
+
+/** localStorage key holding the phase whose top-bar notice was dismissed. */
+export const MAGHE_DISMISS_KEY = "ss-maghe-dismissed";
+
+/**
+ * The head script. Inline, render-blocking by design and under 500 bytes:
+ * it has to run before first paint or the wrong line would flash. It sets
+ * `data-maghe` (the phase) and `data-maghe-bar="off"` (if this phase's top-bar
+ * notice was dismissed) on <html>, then sleeps until the next cut-off.
+ * setTimeout cannot wait longer than 2^31 ms (24.8 days); a longer gap is
+ * left to the next page load.
+ */
+export const MAGHE_SCRIPT = `(function(){try{var d=document.documentElement,b=${JSON.stringify(
+  PHASES.map((p) => [p.phase, p.until]),
+)};function s(){var n=Date.now(),p="",w=0,i,x="";for(i=0;i<b.length;i++){if(n<b[i][1]){p=b[i][0];w=b[i][1]-n;break}}if(!p){d.removeAttribute("data-maghe");d.removeAttribute("data-maghe-bar");return}d.setAttribute("data-maghe",p);try{x=localStorage.getItem(${JSON.stringify(
+  MAGHE_DISMISS_KEY,
+)})}catch(e){}if(x===p)d.setAttribute("data-maghe-bar","off");else d.removeAttribute("data-maghe-bar");if(w<2147483647)setTimeout(s,w+1000)}s()}catch(e){}})();`;
+
+// ─── Copy ──────────────────────────────────────────────────────────────────
+
+type Copy = {
+  /** The line: top bar, product pages, /shop and the order drawer. */
+  line: string;
+  /** The top bar's link to the 1 kg block, while ordering in time is still possible. */
+  cta?: string;
+  /** The sentence for posts, as [before the link, link text, after the link]. */
+  post: readonly [string, string, string];
+};
+
+/**
+ * The words, per language and phase. On /ne pages the dates are the same
+ * Gregorian dates written in Nepali. Bikram Sambat dates are left out on
+ * purpose: nothing in the repo converts BS to AD, and a hand-converted date
+ * is the kind of figure the house style forbids guessing.
+ */
+const COPY: Record<Locale, Record<MaghePhase, Copy>> = {
+  en: {
+    a: {
+      line: "Maghe Sankranti orders: outside Kathmandu Valley by 31 December, inside the valley by 11 January.",
+      cta: "Order the 1 kg sakhar block",
+      post: [
+        "For Maghe Sankranti, order your ",
+        "1 kg sakhar block",
+        " by 31 December if you are outside Kathmandu Valley, or by 11 January inside the valley.",
+      ],
+    },
+    b: {
+      line: "Maghe Sankranti orders inside Kathmandu Valley by 11 January. Outside the valley, new orders will arrive after the festival.",
+      cta: "Order the 1 kg sakhar block",
+      post: [
+        "For Maghe Sankranti, order your ",
+        "1 kg sakhar block",
+        " by 11 January inside Kathmandu Valley; outside the valley, new orders will arrive after the festival.",
+      ],
+    },
+    c: {
+      line: "Maghe Sankranti delivery has closed. New orders are delivered after 15 January.",
+      post: [
+        "Maghe Sankranti delivery has closed, and new orders of our ",
+        "1 kg sakhar block",
+        " are delivered after 15 January.",
+      ],
+    },
+  },
+  ne: {
+    a: {
+      line: "माघे सङ्क्रान्तिका अर्डर: काठमाडौं उपत्यकाबाहिर ३१ डिसेम्बरभित्र, उपत्यकाभित्र ११ जनवरीभित्र।",
+      cta: "१ किलोको सख्खर ढिक्का अर्डर गर्नुहोस्",
+      post: [
+        "माघे सङ्क्रान्तिका लागि ",
+        "१ किलोको सख्खर ढिक्का",
+        " काठमाडौं उपत्यकाबाहिर ३१ डिसेम्बरभित्र, र उपत्यकाभित्र ११ जनवरीभित्र अर्डर गर्नुहोस्।",
+      ],
+    },
+    b: {
+      line: "काठमाडौं उपत्यकाभित्र माघे सङ्क्रान्तिका अर्डर ११ जनवरीभित्र। उपत्यकाबाहिरका नयाँ अर्डर चाडपछि मात्र आइपुग्नेछन्।",
+      cta: "१ किलोको सख्खर ढिक्का अर्डर गर्नुहोस्",
+      post: [
+        "माघे सङ्क्रान्तिका लागि काठमाडौं उपत्यकाभित्र ",
+        "१ किलोको सख्खर ढिक्का",
+        " ११ जनवरीभित्र अर्डर गर्नुहोस्; उपत्यकाबाहिरका नयाँ अर्डर भने चाडपछि मात्र आइपुग्नेछन्।",
+      ],
+    },
+    c: {
+      line: "माघे सङ्क्रान्तिका लागि डेलिभरी बन्द भयो। नयाँ अर्डर १५ जनवरीपछि डेलिभर हुन्छन्।",
+      post: [
+        "माघे सङ्क्रान्तिका लागि डेलिभरी बन्द भयो; ",
+        "१ किलोको सख्खर ढिक्का",
+        "का नयाँ अर्डर १५ जनवरीपछि डेलिभर हुन्छन्।",
+      ],
+    },
+  },
+};
+
+export const MAGHE_PHASES: readonly MaghePhase[] = PHASES.map((p) => p.phase);
+
+export function magheCopy(locale: Locale, phase: MaghePhase): Copy {
+  return COPY[locale][phase];
+}
+
+/** Where every Maghe notice links: the 1 kg block, in the page's language. */
+export function magheBlockPath(locale: Locale): string {
+  return locale === "ne" ? "/ne/products/organic-jaggery-block" : "/products/organic-jaggery-block";
+}
+
+export const MAGHE_DISMISS_LABEL: Record<Locale, string> = {
+  en: "Hide the Maghe Sankranti notice",
+  ne: "माघे सङ्क्रान्तिको सूचना लुकाउनुहोस्",
+};

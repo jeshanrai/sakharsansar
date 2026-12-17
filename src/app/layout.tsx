@@ -12,6 +12,7 @@ import { BLOG_ENABLED, translationPaths } from "@/lib/blog";
 import { BUILD_ID } from "@/lib/build-id";
 import { siteGraphLd } from "@/lib/seo";
 import { SITE, SITE_URL } from "@/lib/site";
+import { MAGHE_SCRIPT, magheLive } from "@/lib/seasonal";
 
 // Body sans — Söhne-adjacent. Use 400 for body, 500 for emphasis.
 const inter = Inter({
@@ -175,9 +176,18 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Read once, at render time, which for these static pages is build time.
+  // The first build after Maghe Sankranti drops the script and the top-bar
+  // notice; see src/lib/seasonal.ts.
+  const maghe = magheLive();
+
   return (
     <html
       lang={SITE.lang}
+      // The Maghe head script below writes data-maghe on this element before
+      // React hydrates it. Without this, React would warn that the server sent
+      // an <html> without the attribute.
+      suppressHydrationWarning
       // The font variables sit on <html>, not <body>. globals.css builds its
       // stacks on :root (`--font-sans: var(--font-inter), …`), and a custom
       // property resolves its var() where it is declared — with these on
@@ -214,6 +224,13 @@ export default function RootLayout({
           routes disagree. See scripts/smoke-build.mjs.
         */}
         <meta name="x-build-id" content={BUILD_ID} />
+        {/*
+          Maghe Sankranti order-by notices: which of the three to show today,
+          Nepal time. Inline in the head on purpose, so it runs before the
+          body is parsed and no notice flashes or shifts the layout.
+          A few hundred bytes, no request. See src/lib/seasonal.ts.
+        */}
+        {maghe && <script id="maghe-phase" dangerouslySetInnerHTML={{ __html: MAGHE_SCRIPT }} />}
         {/* Publisher + site identity, emitted once for every page so crawlers
             resolve all our Organization references to a single entity. */}
         <JsonLd data={siteGraphLd()} />
@@ -222,7 +239,7 @@ export default function RootLayout({
         className="font-sans antialiased bg-cream text-jaggery"
       >
         <EmailOffStart />
-        <PromoBar />
+        <PromoBar maghe={maghe} />
         {/* The pair map is built here, on the server. The switcher inside the
             nav is a client component — it needs the path to know where it is —
             and looking the pair up there would drag blog.json, every article

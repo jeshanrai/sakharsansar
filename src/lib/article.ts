@@ -88,6 +88,8 @@ export type Block =
   | { kind: "note"; inline: Inline[] }
   | { kind: "compare"; rows: CompareRow[] }
   | { kind: "table"; caption?: string; head: string[]; rows: Inline[][][] }
+  /** A dated notice whose words live in code, not in the post (src/lib/seasonal.ts). */
+  | { kind: "seasonal"; id: string }
   | {
       kind: "figure";
       src: string;
@@ -239,6 +241,17 @@ export function parseArticle(markdown: string): Block[] {
           };
         });
       if (rows.length) blocks.push({ kind: "compare", rows });
+      continue;
+    }
+
+    // A dated notice, written ":::seasonal maghe" on a line of its own. The
+    // words and the dates live in src/lib/seasonal.ts, which shows the one
+    // that holds on the day the page is read and nothing once it has passed,
+    // so a post can never go on stating a stale order-by date. Kept out of
+    // every derived view below: no schema, no word count.
+    if (raw.startsWith(":::seasonal")) {
+      const id = raw.slice(":::seasonal".length).trim();
+      if (id) blocks.push({ kind: "seasonal", id });
       continue;
     }
 

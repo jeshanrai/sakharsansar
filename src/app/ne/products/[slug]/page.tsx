@@ -6,6 +6,8 @@ import Footer from "@/components/layout/Footer";
 import ArticleBody from "@/components/blog/ArticleBody";
 import ProductActions from "@/components/product/ProductActions";
 import GradeNote from "@/components/product/GradeNote";
+import { MagheLine } from "@/components/seasonal/MagheNotice";
+import { magheLive } from "@/lib/seasonal";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
 import { neMetadata } from "@/components/ne/NePage";
@@ -128,6 +130,8 @@ export default async function NepaliProductPage({ params }: Props) {
               {GRADED.has(slug) && <GradeNote locale="ne" className="mb-9 max-w-md" />}
 
               <ProductActions productName={product.name} slug={product.slug} locale="ne" />
+              {/* Maghe Sankranti order-by dates, on the two sakhar products. */}
+              {GRADED.has(slug) && magheLive() && <MagheLine locale="ne" className="mt-4 max-w-md" />}
 
               <div className="flex flex-wrap gap-2.5 mt-7">
                 {[

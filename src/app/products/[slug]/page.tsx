@@ -6,6 +6,8 @@ import Footer from "@/components/layout/Footer";
 import ProductActions from "@/components/product/ProductActions";
 import ProductDetailSections from "@/components/product/ProductDetailSections";
 import GradeNote from "@/components/product/GradeNote";
+import { MagheLine } from "@/components/seasonal/MagheNotice";
+import { magheLive } from "@/lib/seasonal";
 import { AnimatedWave } from "@/components/ui/StoryArt";
 import { Daisy } from "@/components/ui/Doodles";
 import JsonLd from "@/components/seo/JsonLd";
@@ -364,6 +366,8 @@ export default async function ProductPage({ params }: Props) {
               {GRADED.has(product.slug) && <GradeNote className="mb-9 max-w-md" />}
 
               <ProductActions productName={product.name} slug={product.slug} />
+              {/* Maghe Sankranti order-by dates, on the two sakhar products. */}
+              {GRADED.has(product.slug) && magheLive() && <MagheLine className="mt-4 max-w-md" />}
 
               {/* Trust strip — pills */}
               <div className="flex flex-wrap gap-2.5 mt-7 mb-11">

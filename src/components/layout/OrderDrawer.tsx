@@ -11,6 +11,7 @@ import type { Locale } from "@/lib/hreflang";
 import { OPEN_ORDER_DRAWER, type OpenOrderDetail } from "@/lib/order-drawer";
 import { codeStatus, normaliseCode, orderRef, priceOrder, type DeliveryArea, type OrderPricing } from "@/lib/order-pricing";
 import { COMMERCE } from "@/lib/site";
+import { MagheLine } from "@/components/seasonal/MagheNotice";
 
 type Product = { name: string; price: string; weight?: string; image?: string };
 const PRODUCTS = data.products as Product[];
@@ -531,6 +532,9 @@ export default function OrderDrawer({
                 </div>
               )}
 
+              {/* Maghe Sankranti order-by dates; CSS shows today's, or none. */}
+              <MagheLine locale={locale} />
+
               <button
                 type="button"
                 onClick={goToDelivery}
@@ -796,6 +800,8 @@ export default function OrderDrawer({
                   <span>{error}</span>
                 </div>
               )}
+
+              <MagheLine locale={locale} />
 
               <div className="flex gap-3 pt-1">
                 <button

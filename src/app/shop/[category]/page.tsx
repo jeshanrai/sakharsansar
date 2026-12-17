@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import Footer from "@/components/layout/Footer";
 import ShopContent from "@/components/shop/ShopContent";
+import { MagheLine } from "@/components/seasonal/MagheNotice";
+import { magheLive } from "@/lib/seasonal";
 import { productCards } from "@/lib/product-cards";
 import JsonLd from "@/components/seo/JsonLd";
 import { CATEGORIES, categoryPaths, findCategory, productsIn } from "@/lib/categories";
@@ -153,6 +155,7 @@ export default async function ShopCategoryPage({ params }: Props) {
               <p key={para.slice(0, 32)}>{para}</p>
             ))}
           </div>
+          {magheLive() && <MagheLine className="mt-4 max-w-2xl" />}
         </header>
 
         <ShopContent

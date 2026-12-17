@@ -535,3 +535,21 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.09  0 0 0 0.9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   }
 }
+
+/* ── Maghe Sankranti order-by notices (src/lib/seasonal.ts).
+   Every variant is in the HTML. The head script writes the phase that holds
+   now, in Nepal time, on <html> as data-maghe, and data-maghe-bar="off" when
+   the reader closed this phase's top-bar notice. These rules hide all but the
+   matching variant. They only ever hide, so each element keeps its own
+   display (flex, block) when shown. No phase, which is after 15 January or
+   with JavaScript off, hides every notice and leaves the usual promo bar.
+   Unlayered and !important so no utility class can bring a variant back. */
+html:not([data-maghe]) [data-season="maghe"],
+html:not([data-maghe]) [data-season="maghe-bar"],
+html[data-maghe-bar] [data-season="maghe-bar"],
+html:not([data-maghe="a"]) [data-season="maghe-a"],
+html:not([data-maghe="b"]) [data-season="maghe-b"],
+html:not([data-maghe="c"]) [data-season="maghe-c"],
+html[data-maghe]:not([data-maghe-bar]) [data-season="promo"] {
+  display: none !important;
+}

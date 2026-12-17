@@ -7,6 +7,8 @@ import { categoryPaths } from "@/lib/categories";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import GradeNote from "@/components/product/GradeNote";
+import { MagheLine } from "@/components/seasonal/MagheNotice";
+import { magheLive } from "@/lib/seasonal";
 import data from "@/data/content.json";
 import { WEBSITE_ID, faqLd, itemListLd, productNodeId } from "@/lib/seo";
 import { DELIVERY, SITE, absoluteUrl, formatRs, freeDeliveryLine, freeDeliveryShort } from "@/lib/site";
@@ -139,6 +141,7 @@ export default function ShopPage() {
           </p>
           {/* Above the cards, so the grade is read before the price is. */}
           <GradeNote className="mt-3 max-w-2xl" />
+          {magheLive() && <MagheLine className="mt-3 max-w-2xl" />}
         </header>
         <ShopContent products={productCards()} categoryPaths={categoryPaths()} />
 

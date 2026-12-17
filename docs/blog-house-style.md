@@ -65,9 +65,10 @@ row | row | row
 :::
 :::compare                 Verdict pairs, label | text.
 :::
+:::seasonal maghe          A dated notice; one line, no closing :::.
 ```
 
-Three things worth knowing:
+Four things worth knowing:
 
 - **`<!-- -->` never reaches the page.** Use it for placeholders that must
   not publish, such as the milk-test copy waiting on the owner's results.
@@ -81,6 +82,17 @@ Three things worth knowing:
   that folder, as every post does.
 - **Do not write "Scroll the table sideways".** `ArticleBody` already prints
   it under every table.
+
+- **Order-by dates go in `:::seasonal`, never in the prose.** A sentence like
+  "order by 11 January" is wrong the day after, and a static page has no way
+  to notice. `:::seasonal maghe` on a line of its own prints the Maghe
+  Sankranti 2027 order-by sentence, with its link to the 1 kg block, in the
+  post's language. `src/lib/seasonal.ts` holds the words and the cut-offs
+  (Nepal time), the page shows the one that holds on the day it is read, and
+  after 15 January it shows nothing. The line itself can stay in the post.
+  It is used in `chaku-recipe-maghe-sankranti`, `chaku-kasari-banaune`,
+  `maghe-sankranti-food` and `til-ko-laddu-sakhar`. It is not a
+  `**Name YYYY:**` festival line, so `check:festivals` does not read it.
 
 ## House voice
 

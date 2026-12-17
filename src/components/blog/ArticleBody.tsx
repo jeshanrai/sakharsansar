@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Check, TriangleAlert } from "lucide-react";
 import type { Block, Inline } from "@/lib/article";
+import { MaghePostSentence } from "@/components/seasonal/MagheNotice";
+import { magheLive } from "@/lib/seasonal";
 
 /**
  * Renders a parsed journal article.
@@ -82,6 +84,11 @@ function BlockView({ block, lead, locale }: { block: Block; lead: boolean; local
 
     case "figure":
       return <FigureView block={block} />;
+
+    case "seasonal":
+      // Rendered only while there is a phase left to show; a build after the
+      // festival leaves nothing behind. An unknown id renders nothing.
+      return block.id === "maghe" && magheLive() ? <MaghePostSentence locale={locale} /> : null;
   }
 }
 
