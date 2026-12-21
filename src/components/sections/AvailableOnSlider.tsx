@@ -1,19 +1,21 @@
 import Image from "next/image";
 import type { Locale } from "@/lib/hreflang";
-import { DELIVERY } from "@/lib/site";
+import { BANK, DELIVERY } from "@/lib/site";
 
 /**
  * Where else the sakhar can be had: on Daraz, and delivered by Nepal Can
- * Move. Confirmed by the owner on 2 Dec 2026 as the only two names.
+ * Move. Confirmed by the owner on 2 Dec 2026 as the only two names. Plus the
+ * bank the business holds its account with (owner, 21 Dec 2026).
  *
  * Logos are the brands' own files (Daraz: current 2022 mark via Wikimedia
- * Commons; Nepal Can Move: mark + wordmark from nepalcanmove.com), stored in
- * /public/partners. No links: there is no Daraz store URL yet. When one
+ * Commons; Nepal Can Move: mark + wordmark from nepalcanmove.com; Laxmi
+ * Sunrise: the header logo from laxmisunrise.com), stored in /public/partners.
+ * No links: there is no Daraz store URL yet. When one
  * arrives, add `href` here rather than guessing a store address. (The older
  * FindUsSection listed retailers nobody has confirmed and is deliberately not
  * rendered.)
  */
-type Brand = "daraz" | "ncm";
+type Brand = "daraz" | "ncm" | "bank";
 
 const COPY = {
   en: {
@@ -22,6 +24,7 @@ const COPY = {
     items: [
       { brand: "daraz", name: "Daraz", label: "Shop on", note: "Online marketplace" },
       { brand: "ncm", name: DELIVERY.outsideValleyCarrier, label: "Delivered by", note: "Outside Kathmandu Valley" },
+      { brand: "bank", name: BANK.name, label: "We bank with", note: "Class 'A' commercial bank" },
     ],
   },
   ne: {
@@ -30,6 +33,7 @@ const COPY = {
     items: [
       { brand: "daraz", name: "Daraz", label: "किन्नुहोस्", note: "अनलाइन बजार" },
       { brand: "ncm", name: DELIVERY.outsideValleyCarrier, label: "डेलिभरी साझेदार", note: "काठमाडौं उपत्यका बाहिर" },
+      { brand: "bank", name: BANK.name, label: "हाम्रो बैंक", note: "'क' वर्गको वाणिज्य बैंक" },
     ],
   },
 } as const satisfies Record<Locale, { region: string; eyebrow: string; items: readonly { brand: Brand; name: string; label: string; note: string }[] }>;
@@ -37,6 +41,15 @@ const COPY = {
 function BrandLogo({ brand, name }: { brand: Brand; name: string }) {
   if (brand === "daraz") {
     return <Image src="/partners/daraz.webp" alt={name} width={480} height={213} className="h-9 w-auto" />;
+  }
+  if (brand === "bank") {
+    // h-8 inside an h-9 box: the file is 65 px tall, so 32 px stays sharp on
+    // 2x screens, and the box keeps the card as tall as the other two.
+    return (
+      <span className="flex h-9 items-center">
+        <Image src="/partners/laxmi-sunrise-bank.webp" alt={name} width={325} height={65} className="h-8 w-auto" />
+      </span>
+    );
   }
   return (
     <span className="flex items-center gap-2" role="img" aria-label={name}>
@@ -46,9 +59,9 @@ function BrandLogo({ brand, name }: { brand: Brand; name: string }) {
   );
 }
 
-/** Two names are too few to fill a wide screen, so each loop shows them
- *  three times. Only the very first pair is read by screen readers. */
-const REPEAT = 3;
+/** Three names are too few to fill a wide screen, so each loop shows them
+ *  twice. Only the very first set is read by screen readers. */
+const REPEAT = 2;
 
 export default function AvailableOnSlider({ locale = "en" }: { locale?: Locale }) {
   const copy = locale === "ne" ? COPY.ne : COPY.en;

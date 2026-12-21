@@ -158,6 +158,11 @@ export const DELIVERY = {
   freeAreaDistricts: ["Kathmandu", "Lalitpur", "Bhaktapur"],
 } as const;
 
+/** The bank the business holds its account with (owner, 21 Dec 2026). */
+export const BANK = {
+  name: "Laxmi Sunrise Bank",
+} as const;
+
 /**
  * The free-delivery rule, in the owner's wording. Every page that states the
  * rule uses one of these, so the promo bar, the shipping policy and the FAQs
