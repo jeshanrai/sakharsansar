@@ -46,8 +46,8 @@ function messages(locale: Locale): Msg[] {
  * and the marquee comes back. All three phases are rendered and CSS shows the
  * one the head script picked (src/lib/seasonal.ts), so this needs no state.
  *
- * Closing is remembered per phase, so the notice returns once, when its words
- * change on 1 and 12 January. Wide screens get the line standing still; below
+ * Closing is remembered per phase, so a closed notice comes back only when
+ * its words change, on 12 and 14 January. Wide screens get the line standing still; below
  * 1280px it does not fit in one line, so it moves like the promo it replaces.
  */
 function MagheBar({ locale }: { locale: Locale }) {

@@ -141,7 +141,7 @@ export default function ShopPage() {
           </p>
           {/* Above the cards, so the grade is read before the price is. */}
           <GradeNote className="mt-3 max-w-2xl" />
-          {magheLive() && <MagheLine className="mt-3 max-w-2xl" />}
+          {magheLive() && <MagheLine delivery className="mt-3 max-w-2xl" />}
         </header>
         <ShopContent products={productCards()} categoryPaths={categoryPaths()} />
 

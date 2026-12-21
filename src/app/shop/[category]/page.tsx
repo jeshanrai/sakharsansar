@@ -155,7 +155,7 @@ export default async function ShopCategoryPage({ params }: Props) {
               <p key={para.slice(0, 32)}>{para}</p>
             ))}
           </div>
-          {magheLive() && <MagheLine className="mt-4 max-w-2xl" />}
+          {magheLive() && <MagheLine delivery className="mt-4 max-w-2xl" />}
         </header>
 
         <ShopContent

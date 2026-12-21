@@ -367,7 +367,7 @@ export default async function ProductPage({ params }: Props) {
 
               <ProductActions productName={product.name} slug={product.slug} />
               {/* Maghe Sankranti order-by dates, on the two sakhar products. */}
-              {GRADED.has(product.slug) && magheLive() && <MagheLine className="mt-4 max-w-md" />}
+              {GRADED.has(product.slug) && magheLive() && <MagheLine delivery className="mt-4 max-w-md" />}
 
               {/* Trust strip — pills */}
               <div className="flex flex-wrap gap-2.5 mt-7 mb-11">

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Truck } from "lucide-react";
 import type { Locale } from "@/lib/hreflang";
-import { MAGHE_PHASES, magheBlockPath, magheCopy } from "@/lib/seasonal";
+import { MAGHE_DELIVERY, MAGHE_PHASES, magheBlockPath, magheCopy } from "@/lib/seasonal";
 
 /**
  * The Maghe Sankranti order-by notices. See src/lib/seasonal.ts for the
@@ -17,8 +17,20 @@ import { MAGHE_PHASES, magheBlockPath, magheCopy } from "@/lib/seasonal";
  * worse than no notice at all.
  */
 
-/** One line, set near an order button: product pages, /shop, the order drawer. */
-export function MagheLine({ locale = "en", className = "" }: { locale?: Locale; className?: string }) {
+/**
+ * One line, set near an order button: product pages, /shop, the order drawer.
+ * `delivery` adds the delivery-time line under it. That line belongs to no
+ * phase: it shows whenever the date line does, and goes with it.
+ */
+export function MagheLine({
+  locale = "en",
+  className = "",
+  delivery = false,
+}: {
+  locale?: Locale;
+  className?: string;
+  delivery?: boolean;
+}) {
   return (
     <div data-season="maghe" data-nosnippet className={className}>
       {MAGHE_PHASES.map((phase) => (
@@ -31,6 +43,12 @@ export function MagheLine({ locale = "en", className = "" }: { locale?: Locale; 
           <span>{magheCopy(locale, phase).line}</span>
         </p>
       ))}
+      {delivery && (
+        <p className="flex items-start gap-2 mt-1 text-[14px] leading-relaxed text-jaggery/80">
+          <Truck aria-hidden className="w-4 h-4 mt-[3px] shrink-0 text-caramel-deep" strokeWidth={1.75} />
+          <span>{MAGHE_DELIVERY[locale]}</span>
+        </p>
+      )}
     </div>
   );
 }

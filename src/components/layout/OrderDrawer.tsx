@@ -532,8 +532,8 @@ export default function OrderDrawer({
                 </div>
               )}
 
-              {/* Maghe Sankranti order-by dates; CSS shows today's, or none. */}
-              <MagheLine locale={locale} />
+              {/* Maghe Sankranti order-by dates and delivery times; CSS shows today's, or none. */}
+              <MagheLine locale={locale} delivery />
 
               <button
                 type="button"
@@ -801,7 +801,7 @@ export default function OrderDrawer({
                 </div>
               )}
 
-              <MagheLine locale={locale} />
+              <MagheLine locale={locale} delivery />
 
               <div className="flex gap-3 pt-1">
                 <button

@@ -3,16 +3,21 @@ import type { Locale } from "@/lib/hreflang";
 /**
  * Maghe Sankranti 2027 order-by dates: one schedule, read by every notice.
  *
- * The festival is Friday 15 January 2027. The owner's cut-offs: outside
- * Kathmandu Valley, order by Thursday 31 December 2026; inside it, by Monday
- * 11 January 2027. There is no special pack and no discount; prices and the
- * delivery rules stay as they are.
+ * The festival is Friday 15 January 2027. The owner's cut-offs (final, given
+ * 21 December 2026, replacing the 31 December / 11 January pair of 17
+ * December): outside Kathmandu Valley, order by Monday 11 January 2027;
+ * inside it, by Wednesday 13 January 2027. They follow from delivery taking
+ * usually a day inside the Valley and about two days outside. There is no
+ * special pack and no discount; prices and the delivery rules stay as they
+ * are.
  *
  * WHERE IT SHOWS
  *   - the promo bar at the top of every page (PromoBar), dismissible;
  *   - under the order button on the block and powder pages, EN and NE;
  *   - under the header of /shop, /shop/[category] and /ne/shop;
  *   - in the order drawer, above its first and last buttons;
+ *     these three also carry the delivery-time line (`MAGHE_DELIVERY`) under
+ *     the date line, on the same schedule;
  *   - in posts, wherever the body has a line `:::seasonal maghe` (ArticleBody).
  *
  * HOW THE RIGHT TEXT SHOWS ON THE RIGHT DAY
@@ -38,11 +43,11 @@ export type MaghePhase = "a" | "b" | "c";
 
 /** Each phase runs until its `until`, a Nepal-time midnight (UTC+05:45). */
 const PHASES: readonly { phase: MaghePhase; until: number }[] = [
-  // a: now to Thursday 31 December 2026, the last day to order from outside the Valley.
-  { phase: "a", until: Date.parse("2027-01-01T00:00:00+05:45") },
-  // b: 1 to 11 January, the Valley's last day.
-  { phase: "b", until: Date.parse("2027-01-12T00:00:00+05:45") },
-  // c: 12 to 15 January, Maghe Sankranti itself.
+  // a: now to Monday 11 January, the last day to order from outside the Valley.
+  { phase: "a", until: Date.parse("2027-01-12T00:00:00+05:45") },
+  // b: 12 and 13 January; Wednesday 13 January is the Valley's last day.
+  { phase: "b", until: Date.parse("2027-01-14T00:00:00+05:45") },
+  // c: 14 and 15 January, up to and including Maghe Sankranti itself.
   { phase: "c", until: Date.parse("2027-01-16T00:00:00+05:45") },
 ];
 
@@ -64,11 +69,16 @@ export function magheLive(now = Date.now()): boolean {
   return now < END;
 }
 
-/** localStorage key holding the phase whose top-bar notice was dismissed. */
-export const MAGHE_DISMISS_KEY = "ss-maghe-dismissed";
+/**
+ * localStorage key holding the phase whose top-bar notice was dismissed.
+ * "-v2" since the dates were corrected on 21 December: a reader who closed
+ * the 31 December notice sees the corrected one once, rather than keeping
+ * the old dates in mind.
+ */
+export const MAGHE_DISMISS_KEY = "ss-maghe-v2-dismissed";
 
 /**
- * The head script. Inline, render-blocking by design and under 500 bytes:
+ * The head script. Inline, render-blocking by design and about 550 bytes:
  * it has to run before first paint or the wrong line would flash. It sets
  * `data-maghe` (the phase) and `data-maghe-bar="off"` (if this phase's top-bar
  * notice was dismissed) on <html>, then sleeps until the next cut-off.
@@ -101,21 +111,21 @@ type Copy = {
 const COPY: Record<Locale, Record<MaghePhase, Copy>> = {
   en: {
     a: {
-      line: "Maghe Sankranti orders: outside Kathmandu Valley by 31 December, inside the valley by 11 January.",
+      line: "Maghe Sankranti orders: outside Kathmandu Valley by 11 January, inside the valley by 13 January.",
       cta: "Order the 1 kg sakhar block",
       post: [
         "For Maghe Sankranti, order your ",
         "1 kg sakhar block",
-        " by 31 December if you are outside Kathmandu Valley, or by 11 January inside the valley.",
+        " by 11 January if you are outside Kathmandu Valley, or by 13 January inside the valley.",
       ],
     },
     b: {
-      line: "Maghe Sankranti orders inside Kathmandu Valley by 11 January. Outside the valley, new orders will arrive after the festival.",
+      line: "Maghe Sankranti: order by 13 January for delivery inside Kathmandu Valley. Outside the valley, new orders arrive after the festival.",
       cta: "Order the 1 kg sakhar block",
       post: [
         "For Maghe Sankranti, order your ",
         "1 kg sakhar block",
-        " by 11 January inside Kathmandu Valley; outside the valley, new orders will arrive after the festival.",
+        " by 13 January for delivery inside Kathmandu Valley; outside the valley, new orders arrive after the festival.",
       ],
     },
     c: {
@@ -129,21 +139,21 @@ const COPY: Record<Locale, Record<MaghePhase, Copy>> = {
   },
   ne: {
     a: {
-      line: "माघे सङ्क्रान्तिका अर्डर: काठमाडौं उपत्यकाबाहिर ३१ डिसेम्बरभित्र, उपत्यकाभित्र ११ जनवरीभित्र।",
+      line: "माघे सङ्क्रान्तिका अर्डर: काठमाडौं उपत्यकाबाहिर ११ जनवरीभित्र, उपत्यकाभित्र १३ जनवरीभित्र।",
       cta: "१ किलोको सख्खर ढिक्का अर्डर गर्नुहोस्",
       post: [
         "माघे सङ्क्रान्तिका लागि ",
         "१ किलोको सख्खर ढिक्का",
-        " काठमाडौं उपत्यकाबाहिर ३१ डिसेम्बरभित्र, र उपत्यकाभित्र ११ जनवरीभित्र अर्डर गर्नुहोस्।",
+        " काठमाडौं उपत्यकाबाहिर ११ जनवरीभित्र, र उपत्यकाभित्र १३ जनवरीभित्र अर्डर गर्नुहोस्।",
       ],
     },
     b: {
-      line: "काठमाडौं उपत्यकाभित्र माघे सङ्क्रान्तिका अर्डर ११ जनवरीभित्र। उपत्यकाबाहिरका नयाँ अर्डर चाडपछि मात्र आइपुग्नेछन्।",
+      line: "माघे सङ्क्रान्ति: काठमाडौं उपत्यकाभित्र डेलिभरीका लागि १३ जनवरीभित्र अर्डर गर्नुहोस्। उपत्यकाबाहिरका नयाँ अर्डर चाडपछि आइपुग्छन्।",
       cta: "१ किलोको सख्खर ढिक्का अर्डर गर्नुहोस्",
       post: [
         "माघे सङ्क्रान्तिका लागि काठमाडौं उपत्यकाभित्र ",
         "१ किलोको सख्खर ढिक्का",
-        " ११ जनवरीभित्र अर्डर गर्नुहोस्; उपत्यकाबाहिरका नयाँ अर्डर भने चाडपछि मात्र आइपुग्नेछन्।",
+        " १३ जनवरीभित्र अर्डर गर्नुहोस्; उपत्यकाबाहिरका नयाँ अर्डर भने चाडपछि आइपुग्छन्।",
       ],
     },
     c: {
@@ -155,6 +165,18 @@ const COPY: Record<Locale, Record<MaghePhase, Copy>> = {
       ],
     },
   },
+};
+
+/**
+ * The delivery-time line under the date line, near the order buttons (product
+ * pages, /shop, the order drawer). It is part of the seasonal notice on
+ * purpose, shown in all three phases and gone after 15 January: the
+ * /shipping-policy page still gives 3–5 business days inside the Valley, and
+ * a permanent "next day" claim should wait until that page says the same.
+ */
+export const MAGHE_DELIVERY: Record<Locale, string> = {
+  en: "Delivery: usually next day inside Kathmandu Valley, about 2 days outside.",
+  ne: "डेलिभरी: काठमाडौं उपत्यकाभित्र प्रायः भोलिपल्ट, बाहिर करिब २ दिनमा।",
 };
 
 export const MAGHE_PHASES: readonly MaghePhase[] = PHASES.map((p) => p.phase);

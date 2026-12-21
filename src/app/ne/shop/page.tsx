@@ -69,7 +69,7 @@ export default function NepaliShop() {
         <section aria-label="सामानहरू" className="px-6 sm:px-10 lg:px-16 pt-14 sm:pt-16">
           <div className="max-w-[1000px] mx-auto">
             <GradeNote locale="ne" className="mb-8 max-w-2xl" />
-            {magheLive() && <MagheLine locale="ne" className="-mt-5 mb-8 max-w-2xl" />}
+            {magheLive() && <MagheLine locale="ne" delivery className="-mt-5 mb-8 max-w-2xl" />}
             <NeProductGrid />
           </div>
         </section>

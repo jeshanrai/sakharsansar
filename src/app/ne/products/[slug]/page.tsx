@@ -131,7 +131,7 @@ export default async function NepaliProductPage({ params }: Props) {
 
               <ProductActions productName={product.name} slug={product.slug} locale="ne" />
               {/* Maghe Sankranti order-by dates, on the two sakhar products. */}
-              {GRADED.has(slug) && magheLive() && <MagheLine locale="ne" className="mt-4 max-w-md" />}
+              {GRADED.has(slug) && magheLive() && <MagheLine locale="ne" delivery className="mt-4 max-w-md" />}
 
               <div className="flex flex-wrap gap-2.5 mt-7">
                 {[
