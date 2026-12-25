@@ -12,17 +12,28 @@ import {
 } from "lucide-react";
 import { AnimatedWave } from "@/components/ui/StoryArt";
 
+/**
+ * The page's one H1. It sits above the slides and does not change with them.
+ *
+ * Each slide's headline used to be the H1, so the H1 was whichever product
+ * happened to be showing: the server HTML said "Sankhuwasabha Sakhar", but a
+ * rendered check on 24 Dec 2026 caught "Dry Fruits. Sakhar-coated." as the
+ * page's only H1. The business is the sakhar; the H1 says so on every slide,
+ * and the slide headlines are H2s under it.
+ */
+const H1_LEAD = "Sakhar (सखर):";
+const H1_REST = "pure jaggery, wood-fired in Sankhuwasabha";
+
 type Slide = {
   id: string;
   eyebrow: string;
   eyebrowTone: "honey" | "terracotta" | "forest";
   headlineTop: string;
   headlineAccent: string;
-  /** Third H1 line. The two display lines above are set at 6–7.5rem and have
-   *  to stay short to hold the layout, which left the site's only H1 naming
-   *  neither the product category nor the country. This line carries both at
-   *  body scale, in the whitespace that already sat between the headline and
-   *  the CTA. */
+  /** Third line of the slide's H2, at body scale. The two display lines above
+   *  are set at 6–7.5rem and have to stay short to hold the layout; this line
+   *  names the product category and the country in the whitespace that
+   *  already sat between the headline and the CTA. */
   headlineContext: string;
   ctaLabel: string;
   ctaHref: string;
@@ -34,6 +45,8 @@ type Slide = {
   imageBg: string;
 };
 
+// Sakhar first: block, then powder, then dry fruits. The dry fruits are a side
+// line and stay last (owner, 25 Dec 2026).
 const SLIDES: Slide[] = [
   {
     id: "block",
@@ -127,6 +140,9 @@ export default function HeroSection() {
 
   const slide = SLIDES[index];
   const tone = TONE_MAP[slide.eyebrowTone];
+  const slideStyle = direction
+    ? ({ "--slide-dir": direction } as React.CSSProperties)
+    : undefined;
 
   return (
     <section aria-label="Hero" className="relative bg-cream pt-29 pb-0">
@@ -171,65 +187,82 @@ export default function HeroSection() {
         </button>
 
         <div className="relative max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-20 min-h-[600px] sm:min-h-[70svh] lg:min-h-[76svh] flex items-center py-10 sm:py-14 lg:py-16">
-          {/* Keyed by slide, so each new slide mounts fresh and plays its CSS
+          {/* The grid and the H1 stay put. The slide's copy and its photo are
+              keyed by slide, so each new slide mounts fresh and plays its CSS
               entrance (globals.css, .animate-slide-in). The first slide carries
               no animation class: it is in the server HTML at full opacity and
               paints before any JavaScript has run. */}
-          <div
-            key={slide.id}
-            className={`grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center w-full ${
-              direction ? "animate-slide-in" : ""
-            }`}
-            style={direction ? ({ "--slide-dir": direction } as React.CSSProperties) : undefined}
-          >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center w-full">
               {/* ── Left copy ── */}
               <div className="lg:col-span-6 xl:col-span-7 order-2 lg:order-1">
-                {/* Eyebrow chip */}
-                <div className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border ${tone.ring} ${tone.text}`}>
-                  <span className="relative flex w-2 h-2">
-                    <span className={`absolute inline-flex w-full h-full rounded-full ${tone.dot} animate-ping opacity-60`} />
-                    <span className={`relative inline-flex w-2 h-2 rounded-full ${tone.dot}`} />
-                  </span>
-                  <span className="label-caps min-[350px]:whitespace-nowrap">{slide.eyebrow}</span>
-                </div>
-
-                {/* Headline — chunky display with sticker-cut accent */}
-                {/* The two lines are separate <span>s so each can carry its
-                    own size and colour, but adjacent elements leave no
-                    whitespace between their text nodes: the H1 parsed as
-                    "Pure Sakhar.Wood-fired." for every crawler and screen
-                    reader. The {" "} restores the word break in the accessible
-                    name without affecting the layout, since the spans are
-                    `block` and the space collapses at the line end. */}
-                <h1 className="mt-5 font-display font-bold text-cream tracking-tight text-balance leading-[0.95]">
-                  <span className="block text-[clamp(2.25rem,7vw,6rem)] drop-shadow-[0_3px_0_rgba(26,20,16,0.18)]">
-                    {slide.headlineTop}
-                  </span>{" "}
-                  <span className="block text-[clamp(3.25rem,9vw,7.5rem)] text-forest text-sticker leading-[1.05] mt-2 sm:mt-3">
-                    {slide.headlineAccent}
-                  </span>{" "}
-                  <span className="block mt-4 font-sans font-medium tracking-normal text-cream/80 text-[clamp(0.95rem,1.6vw,1.15rem)] leading-snug">
-                    {slide.headlineContext}
-                  </span>
+                <h1 className="font-serif text-cream text-[clamp(1.15rem,1.9vw,1.5rem)] leading-snug tracking-tight text-balance max-w-[34ch] drop-shadow-[0_1px_0_rgba(26,20,16,0.25)]">
+                  <span className="font-semibold">{H1_LEAD}</span> {H1_REST}
                 </h1>
 
-                {/* CTA row */}
-                <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
-                  <Link
-                    href={slide.ctaHref}
-                    className="group relative inline-flex items-center justify-center gap-3 px-7 py-4 rounded-full bg-jaggery text-cream font-medium overflow-hidden shadow-lg shadow-jaggery/25 hover:shadow-xl hover:shadow-jaggery/35 hover:-translate-y-0.5 transition-all duration-500"
-                  >
-                    <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-honey/40 to-transparent" />
-                    <ShoppingBag className="w-4 h-4 relative" strokeWidth={1.75} />
-                    <span className="relative label-caps">{slide.ctaLabel}</span>
-                    <ArrowUpRight className="w-4 h-4 relative group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" strokeWidth={1.75} />
-                  </Link>
+                {/* The min-heights hold the tallest slide (the powder one: 584px
+                    at 1248px wide, 525px from 1280px up), so the hero keeps one
+                    height on desktop and the H1 above, which the grid centres
+                    vertically, does not jump when a shorter slide comes in.
+                    Below lg the copy sits under the photo and flows from the
+                    top, so nothing moves there. */}
+                <div
+                  key={slide.id}
+                  className={`mt-6 lg:min-h-[600px] xl:min-h-[540px] ${direction ? "animate-slide-in" : ""}`}
+                  style={slideStyle}
+                >
+                  {/* Eyebrow chip */}
+                  <div className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border ${tone.ring} ${tone.text}`}>
+                    <span className="relative flex w-2 h-2">
+                      <span className={`absolute inline-flex w-full h-full rounded-full ${tone.dot} animate-ping opacity-60`} />
+                      <span className={`relative inline-flex w-2 h-2 rounded-full ${tone.dot}`} />
+                    </span>
+                    <span className="label-caps min-[350px]:whitespace-nowrap">{slide.eyebrow}</span>
+                  </div>
 
+                  {/* Headline — chunky display with sticker-cut accent */}
+                  {/* The two lines are separate <span>s so each can carry its
+                      own size and colour, but adjacent elements leave no
+                      whitespace between their text nodes: the heading parsed as
+                      "Pure Sakhar.Wood-fired." for every crawler and screen
+                      reader. The {" "} restores the word break in the accessible
+                      name without affecting the layout, since the spans are
+                      `block` and the space collapses at the line end. */}
+                  <h2 className="mt-5 font-display font-bold text-cream tracking-tight text-balance leading-[0.95]">
+                    <span className="block text-[clamp(2.25rem,7vw,6rem)] drop-shadow-[0_3px_0_rgba(26,20,16,0.18)]">
+                      {slide.headlineTop}
+                    </span>{" "}
+                    <span className="block text-[clamp(3.25rem,9vw,7.5rem)] text-forest text-sticker leading-[1.05] mt-2 sm:mt-3">
+                      {slide.headlineAccent}
+                    </span>{" "}
+                    <span className="block mt-4 font-sans font-medium tracking-normal text-cream/80 text-[clamp(0.95rem,1.6vw,1.15rem)] leading-snug">
+                      {slide.headlineContext}
+                    </span>
+                  </h2>
+
+                  {/* CTA row */}
+                  <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
+                    <Link
+                      href={slide.ctaHref}
+                      className="group relative inline-flex items-center justify-center gap-3 px-7 py-4 rounded-full bg-jaggery text-cream font-medium overflow-hidden shadow-lg shadow-jaggery/25 hover:shadow-xl hover:shadow-jaggery/35 hover:-translate-y-0.5 transition-all duration-500"
+                    >
+                      <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-honey/40 to-transparent" />
+                      <ShoppingBag className="w-4 h-4 relative" strokeWidth={1.75} />
+                      <span className="relative label-caps">{slide.ctaLabel}</span>
+                      <ArrowUpRight className="w-4 h-4 relative group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" strokeWidth={1.75} />
+                    </Link>
+
+                  </div>
                 </div>
               </div>
 
               {/* ── Right product visual ── */}
-              <div className="lg:col-span-6 xl:col-span-5 relative order-1 lg:order-2">
+              <div
+                key={`${slide.id}-photo`}
+                className={`lg:col-span-6 xl:col-span-5 relative order-1 lg:order-2 ${
+                  direction ? "animate-slide-in" : ""
+                }`}
+                style={slideStyle}
+              >
                 <div className="relative mx-auto max-w-[460px] aspect-square">
                   {/* Color-shifting blob backdrop */}
                   <div

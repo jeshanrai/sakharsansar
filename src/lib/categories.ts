@@ -1,4 +1,5 @@
 import content from "@/data/content.json";
+import { BLOCK_SAVING } from "./price-facts";
 
 /**
  * Shop categories, as real URLs.
@@ -61,7 +62,9 @@ const COPY: Record<
     intro: [
       "The block is the original form, and everything else on this shop is made from it. Cane pressed on the terraces in Sankhuwasabha, reduced over an open wood fire in an iron kadhai, skimmed by hand, then poured into moulds while it is still molten and left overnight to set.",
       "What comes out is dense, dark and slightly uneven, with a cracked surface and a colour that shifts between batches depending on how late in the season the cane was cut and how long that fire ran. That variation is the point rather than a fault: a block that looks identical every time has usually been helped along with a clarifier, and we do not use one.",
-      "Buy the block if you cook with sakhar, if you get through a kilo, or if you are making chaku for Maghe Sankranti and need something hard and low in moisture. Grate it, or break a piece off into your chiya. It is a third cheaper by weight than the powder, and it is the same sakhar.",
+      // The saving is worked out from content.json: "a third" was written in by
+      // hand at Rs. 400 and stayed when the block went to Rs. 450.
+      `Buy the block if you cook with sakhar, if you get through a kilo, or if you are making chaku for Maghe Sankranti and need something hard and low in moisture. Grate it, or break a piece off into your chiya. It is about ${BLOCK_SAVING} cheaper by weight than the powder, and it is the same sakhar.`,
     ],
   },
   powder: {
