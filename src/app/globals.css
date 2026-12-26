@@ -1,5 +1,51 @@
 @import "tailwindcss";
 
+/* Metric-matched fallbacks for the self-hosted fonts (src/lib/fonts.ts): a
+   local system face resized to the web font's metrics, shown while the web
+   font loads so the text does not jump when it swaps in. The numbers are the
+   ones next/font/google generated for these fonts before they were
+   self-hosted on 26 Dec 2026, kept exactly. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Times New Roman");
+  ascent-override: 84.71%;
+  descent-override: 22.09%;
+  line-gap-override: 0%;
+  size-adjust: 115.45%;
+}
+@font-face {
+  font-family: "Tiro Devanagari Hindi Fallback";
+  src: local("Times New Roman");
+  ascent-override: 67.12%;
+  descent-override: 21.78%;
+  line-gap-override: 29.34%;
+  size-adjust: 112.49%;
+}
+@font-face {
+  font-family: "Fredoka Fallback";
+  src: local("Arial");
+  ascent-override: 95.64%;
+  descent-override: 23.17%;
+  line-gap-override: 0%;
+  size-adjust: 101.84%;
+}
+@font-face {
+  font-family: "Gochi Hand Fallback";
+  src: local("Arial");
+  ascent-override: 82.14%;
+  descent-override: 43.44%;
+  line-gap-override: 0%;
+  size-adjust: 93.87%;
+}
+
 @theme {
   /* ──────────────────────────────────────────────────────────
      TYPOGRAPHY
@@ -9,15 +55,22 @@
      - sans      → Inter, body & UI
      - serif     → Fraunces (variable, opsz-aware), display & editorial
      - devanagari → Tiro Devanagari Hindi, Nepali/Sanskrit accents
-  */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+     Self-hosted (src/lib/fonts.ts). Each font is split by character range,
+     one family per range; the extra ranges (-ext, -deva) come first and only
+     download when a page has one of their characters. Each font's
+     metric-matched fallback (top of this file) follows all of its ranges. */
+  --font-sans: var(--font-inter-ext), var(--font-inter), "Inter Fallback",
+    ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, "Iowan Old Style", Georgia, serif;
-  --font-devanagari: var(--font-tiro), "Tiro Devanagari Hindi",
+  --font-serif: var(--font-fraunces-ext), var(--font-fraunces),
+    "Fraunces Fallback", ui-serif, "Iowan Old Style", Georgia, serif;
+  --font-devanagari: var(--font-tiro-deva), var(--font-tiro-ext), var(--font-tiro),
+    "Tiro Devanagari Hindi Fallback", "Tiro Devanagari Hindi",
     "Noto Serif Devanagari", "Sanskrit Text", serif;
-  --font-display: var(--font-fredoka), ui-rounded, "Helvetica Rounded",
+  --font-display: var(--font-fredoka-ext), var(--font-fredoka), "Fredoka Fallback",
+    ui-rounded, "Helvetica Rounded",
     "Nunito", system-ui, sans-serif;
-  --font-marker: var(--font-gochi), "Comic Sans MS", "Marker Felt", ui-rounded,
+  --font-marker: var(--font-gochi), "Gochi Hand Fallback", "Comic Sans MS", "Marker Felt", ui-rounded,
     sans-serif;
 
   /* Editorial type scale — pairs line-height with each step.
